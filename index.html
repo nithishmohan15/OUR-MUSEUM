@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Our Museum 💗</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, sans-serif; background: #111; }
+  canvas { display: block; }
+  .ov { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(40,20,30,.85); z-index: 10; }
+  .card { background: #fff; color: #333; padding: 24px; border-radius: 16px; width: min(340px, 90vw); box-sizing: border-box; box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+  .card h2 { margin: 0 0 12px; color: #c2185b; }
+  .card label { font-size: 13px; color: #555; }
+  .card input, .card select { width: 100%; box-sizing: border-box; margin: 4px 0 10px; padding: 8px; border: 1px solid #ddd; border-radius: 8px; }
+  button { background: #e91e63; color: #fff; border: 0; border-radius: 10px; padding: 9px 14px; cursor: pointer; font-size: 14px; margin: 3px; }
+  button.alt { background: #5c6bc0; }
+  #panel { position: fixed; right: 12px; top: 12px; width: 280px; max-height: 92vh; overflow: auto; background: rgba(255,255,255,.95); border-radius: 14px; padding: 12px; box-sizing: border-box; display: none; font-size: 13px; color: #333; z-index: 5; }
+  #panel h3 { margin: 10px 0 4px; color: #c2185b; font-size: 14px; }
+  #panel input[type=text], #panel textarea { width: 100%; box-sizing: border-box; padding: 6px; border: 1px solid #ddd; border-radius: 6px; margin-bottom: 6px; }
+  .thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .thumbs img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; cursor: pointer; border: 2px solid transparent; }
+  .thumbs img.sel { border-color: #e91e63; }
+  #hud { position: fixed; left: 12px; bottom: 12px; color: #fff; background: rgba(0,0,0,.4); padding: 8px 12px; border-radius: 10px; font-size: 12px; z-index: 4; line-height: 1.6; }
+  #toast { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); background: rgba(233,30,99,.92); color: #fff; padding: 8px 16px; border-radius: 20px; font-size: 14px; opacity: 0; transition: opacity .4s; z-index: 30; pointer-events: none; }
+</style>
+</head>
+<body>
+
+<div id="join" class="ov">
+  <div class="card">
+    <h2>Our Museum 💗</h2>
+    <label>Your name</label>
+    <input id="name" placeholder="e.g. Henry">
+    <label>Your character</label>
+    <select id="gender">
+      <option value="male">Him (dark hair, blue shirt)</option>
+      <option value="female">Her (reddish hair, pink top)</option>
+    </select>
+    <label>Room name</label>
+    <input id="room" placeholder="e.g. birthday-2026">
+    <label>Secret code (only you two know)</label>
+    <input id="code" type="password">
+    <button id="enter">Enter the museum</button>
+    <div id="joinErr" style="color:#c00;font-size:13px;min-height:18px"></div>
+  </div>
+</div>
+
+<div id="panel">
+  <h3>Hang photos</h3>
+  <input type="file" id="files" accept="image/jpeg,image/png,image/webp" multiple>
+  <div class="thumbs" id="thumbs"></div>
+  <p id="selInfo" style="margin:6px 0">Pick a photo, then click a frame on the wall.</p>
+  <input type="text" id="cap" placeholder="Caption under the photo">
+  <label><input type="checkbox" id="fav"> Favourite (hearts when she walks by)</label>
+  <div><button id="clearBtn" class="alt">Clear selected frame</button></div>
+
+  <h3>Dedication (entrance)</h3>
+  <textarea id="ded" rows="3"></textarea>
+
+  <h3>Question & song</h3>
+  <input type="text" id="q" placeholder="Your question, e.g. Will you be my forever?">
+  <button id="askBtn">Ask her now</button>
+  <label style="display:block;margin-top:8px">Song (MP3, up to 6 MB)</label>
+  <input type="file" id="song" accept="audio/*">
+  <p style="font-size:11px;color:#777">Layout saves on this device. Photos go only to her live and are never stored on the server.</p>
+</div>
+
+<div id="qModal" class="ov" style="display:none">
+  <div class="card" style="text-align:center">
+    <h2 id="qText"></h2>
+    <p id="qHint" style="min-height:2.5em;color:#555"></p>
+    <button id="qYes" style="font-size:20px;padding:12px 26px">Yes 💖</button>
+    <button id="qNo" class="alt" style="font-size:16px">No</button>
+  </div>
+</div>
+
+<div id="hud">WASD move · mouse look · F sit · 1 wave · 2 hold · 3 kiss · 4 flower · 5 ring<br>P hang photos · M music · click screen to look around</div>
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.min.js"></script>
+<script>
+// ===================== SETTINGS: edit these =====================
+const SERVER_URL = (location.hostname === 'localhost' || location.protocol === 'file:')
+  ? 'http://localhost:3000'
+  : 'https://our-museum-w3n3.onrender.com'; // paste your Render URL here
+const CONFIG = {
+  dedicationTitle: 'A PERMANENT COLLECTION',
+  dedication: 'I made this for you, with a few of my favourite memories.',
+  question: 'Will you be my forever?',
+  noLines: ['wait… are you sure? 🥺', 'hmm, wrong button i think 🤨', 'try again 😭', 'be serious 😤', 'last chance… 😳'],
+  afterYes: "i knew you'd say yes 🥹"
+};
+const STORAGE_KEY = 'our-museum-v1';
+// ================================================================
+
+const ROOM = { w: 20, d: 26 };
+const FRAME_SPOTS = [];
+for (const x of [-7, -3.5, 0, 3.5, 7]) FRAME_SPOTS.push({ x, y: 2.2, z: -12.9, nx: 0, nz: 1, ry: 0 });
+for (const z of [-8, -4, 0, 4, 8]) {
+  FRAME_SPOTS.push({ x: -9.9, y: 2.2, z, nx: 1, nz: 0, ry: Math.PI / 2 });
+  FRAME_SPOTS.push({ x: 9.9, y: 2.2, z, nx: -1, nz: 0, ry: -Math.PI / 2 });
+}
+
+let scene, camera, renderer, clock, socket = null;
+let myName = '', myGender = 'male', started = false;
+const frames = [], benches = [], parts = [], library = [];
+const setup = { frames: [], dedication: '', question: '', song: '' };
+const player = { x: 0, z: 10, yaw: Math.PI, pitch: 0, sit: false, seatRy: 0 };
+const keys = {};
+const avatars = { me: null, partner: null };
+let partnerTarget = null, partnerSitBefore = false, asked = false;
+let selectedSrc = null, selectedFrame = null, panelOpen = false;
+let noCount = 0, heartTimer = 0, petalTimer = 0, lastSong = '', sendT = null;
+const EMOTES = {
+  1: { k: 'wave', e: '👋' }, 2: { k: 'hold', e: '🤝' }, 3: { k: 'kiss', e: '💋' },
+  4: { k: 'flower', e: '🌹' }, 5: { k: 'ring', e: '💍' }
+};
+const audio = new Audio();
+audio.loop = true;
+audio.volume = 0.4;
+const $ = id => document.getElementById(id);
+
+// ---------- Join ----------
+$('enter').onclick = () => {
+  myName = $('name').value.trim();
+  myGender = $('gender').value;
+  const room = $('room').value.trim(), code = $('code').value;
+  if (!myName || !room || !code) { $('joinErr').textContent = 'Please fill in all fields'; return; }
+  $('joinErr').textContent = 'Connecting…';
+
+  socket = io(SERVER_URL, { transports: ['websocket', 'polling'] });
+  socket.on('connect_error', () => { $('joinErr').textContent = 'Could not reach the server. Is it awake?'; });
+  socket.on('partner-joined', p => { toast(p.name + ' joined 💗'); makePartner(p.name, p.gender); });
+  socket.on('partner-left', () => {
+    toast('Your partner left the museum');
+    if (avatars.partner) { scene.remove(avatars.partner); avatars.partner = null; }
+    partnerTarget = null;
+  });
+  socket.on('state', s => {
+    partnerTarget = s;
+    if (s.sit && !partnerSitBefore && myGender === 'male' && setup.question && !asked) {
+      asked = true;
+      emote('question', { text: setup.question });
+    }
+    partnerSitBefore = !!s.sit;
+  });
+  socket.on('emote', onEmote);
+  socket.on('setup', d => { Object.assign(setup, d); applyAll(); saveLocal(); });
+  socket.on('setup-request', () => { if (setup.dedication || setup.frames.some(Boolean)) sendSetup(); });
+
+  socket.emit('join', { room, code, name: myName, gender: myGender }, res => {
+    if (!res || !res.ok) {
+      $('joinErr').textContent = res ? res.error : 'Could not join';
+      socket.disconnect();
+      return;
+    }
+    $('join').style.display = 'none';
+    startScene();
+    const other = Object.entries(res.players).find(([id]) => id !== socket.id);
+    if (other) makePartner(other[1].name, other[1].gender);
+    socket.emit('setup-request');
+    if (setup.song) audio.play().catch(() => {});
+  });
+};
+
+// ---------- Scene ----------
+function startScene() {
+  started = true;
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xf4ede4);
+  camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 100);
+  camera.rotation.order = 'YXZ';
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  document.body.appendChild(renderer.domElement);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+
+  buildRoom();
+  buildBenches();
+  buildFrames();
+  buildDedication();
+  avatars.me = makeAvatar(myGender, myName);
+  avatars.me.visible = false; // you see her, not yourself, so the camera stays clear
+  loadLocal();
+  applyAll();
+  clock = new THREE.Clock();
+  loop();
+}
+
+function buildRoom() {
+  const wall = new THREE.MeshStandardMaterial({ color: 0xfafafa, side: THREE.DoubleSide });
+  const floorM = new THREE.MeshStandardMaterial({ color: 0xc69c6d, roughness: 0.6 });
+  const plane = (w, h, m) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
+  const floor = plane(ROOM.w, ROOM.d, floorM); floor.rotation.x = -Math.PI / 2; scene.add(floor);
+  const ceil = plane(ROOM.w, ROOM.d, wall); ceil.rotation.x = Math.PI / 2; ceil.position.y = 5; scene.add(ceil);
+  const back = plane(ROOM.w, 5, wall); back.position.set(0, 2.5, -13); scene.add(back);
+  const front = plane(ROOM.w, 5, wall); front.position.set(0, 2.5, 13); front.rotation.y = Math.PI; scene.add(front);
+  const left = plane(ROOM.d, 5, wall); left.position.set(-10, 2.5, 0); left.rotation.y = Math.PI / 2; scene.add(left);
+  const right = plane(ROOM.d, 5, wall); right.position.set(10, 2.5, 0); right.rotation.y = -Math.PI / 2; scene.add(right);
+}
+
+function buildBenches() {
+  const wood = new THREE.MeshStandardMaterial({ color: 0x8d5a2b });
+  [{ x: 0, z: 0, ry: Math.PI }, { x: -5.5, z: -6, ry: Math.PI / 2 }, { x: 5.5, z: -6, ry: -Math.PI / 2 }].forEach(b => {
+    const g = new THREE.Group();
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.12, 0.6), wood); seat.position.y = 0.45;
+    const back = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.7, 0.1), wood); back.position.set(0, 0.85, -0.3);
+    g.add(seat, back);
+    for (const lx of [-1.4, 1.4]) for (const lz of [-0.2, 0.2]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.45, 0.1), wood);
+      leg.position.set(lx, 0.22, lz); g.add(leg);
+    }
+    g.position.set(b.x, 0, b.z); g.rotation.y = b.ry;
+    scene.add(g); benches.push(b);
+  });
+  // Spotlight on the centre bench
+  const sp = new THREE.SpotLight(0xfff3e0, 0.5, 14, Math.PI / 5, 0.6);
+  sp.position.set(0, 4.6, 0); sp.target.position.set(0, 0, 0);
+  scene.add(sp, sp.target);
+}
+
+function buildFrames() {
+  FRAME_SPOTS.forEach((s, i) => {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.9, 0.1), new THREE.MeshStandardMaterial({ color: 0x6b4423 })));
+    const photo = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.6), new THREE.MeshStandardMaterial({ color: 0xf2ece4 }));
+    photo.position.z = 0.06; photo.userData.frame = i; g.add(photo);
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.3), new THREE.MeshBasicMaterial({ transparent: true }));
+    plate.position.set(0, -1.2, 0.06); g.add(plate);
+    g.position.set(s.x, s.y, s.z); g.rotation.y = s.ry;
+    scene.add(g);
+    const sp = new THREE.SpotLight(0xfff3e0, 0.6, 12, Math.PI / 7, 0.5);
+    sp.position.set(s.x + s.nx * 2.5, 4.3, s.z + s.nz * 2.5);
+    sp.target.position.set(s.x, s.y, s.z);
+    scene.add(sp, sp.target);
+    frames.push({ group: g, photo, plate, index: i, fav: false });
+    drawPlate(frames[i], '');
+  });
+}
+
+let dedMesh;
+function buildDedication() {
+  dedMesh = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.4), new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide }));
+  dedMesh.position.set(0, 2.4, 12.85);
+  dedMesh.rotation.y = Math.PI;
+  scene.add(dedMesh);
+}
+
+function drawDedication() {
+  if (!dedMesh) return;
+  const c = document.createElement('canvas'); c.width = 1200; c.height = 480;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fbf6ee'; x.fillRect(0, 0, 1200, 480);
+  x.strokeStyle = '#c9a46a'; x.lineWidth = 8; x.strokeRect(20, 20, 1160, 440);
+  x.fillStyle = '#b07a3b'; x.font = 'bold 38px Georgia, serif'; x.textAlign = 'center';
+  x.fillText(CONFIG.dedicationTitle, 600, 100);
+  x.fillStyle = '#3a2a20'; x.font = 'italic 52px Georgia, serif';
+  wrapText(x, setup.dedication || CONFIG.dedication, 600, 200, 1000, 68);
+  dedMesh.material.map = new THREE.CanvasTexture(c);
+  dedMesh.material.needsUpdate = true;
+}
+
+function wrapText(x, text, cx, y, maxW, lh) {
+  let line = '';
+  for (const w of text.split(' ')) {
+    const t = line + w + ' ';
+    if (x.measureText(t).width > maxW && line) { x.fillText(line.trim(), cx, y); line = w + ' '; y += lh; }
+    else line = t;
+  }
+  x.fillText(line.trim(), cx, y);
+}
+
+function drawPlate(f, text) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 64;
+  const x = c.getContext('2d');
+  x.fillStyle = '#2b1b12'; x.fillRect(0, 0, 512, 64);
+  if (text) {
+    x.fillStyle = '#fff8ef'; x.font = '28px Georgia, serif';
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(text.slice(0, 40), 256, 34);
+  }
+  f.plate.material.map = new THREE.CanvasTexture(c);
+  f.plate.material.needsUpdate = true;
+}
+
+// ---------- Photos on the wall ----------
+function applyFrame(i) {
+  const f = frames[i], d = setup.frames[i];
+  if (!d) {
+    f.photo.material.map = null;
+    f.photo.material.color.set(0xf2ece4);
+    f.photo.material.needsUpdate = true;
+    f.photo.scale.set(1, 1, 1);
+    drawPlate(f, ''); f.fav = false;
+    return;
+  }
+  new THREE.TextureLoader().load(d.src, tex => {
+    f.photo.material.map = tex;
+    f.photo.material.color.set(0xffffff);
+    f.photo.material.needsUpdate = true;
+    const a = tex.image.width / tex.image.height, maxW = 2.2, maxH = 1.6;
+    let w = maxW, h = maxH;
+    if (a > maxW / maxH) h = maxW / a; else w = maxH * a;
+    f.photo.scale.set(w / maxW, h / maxH, 1);
+  });
+  drawPlate(f, d.caption || '');
+  f.fav = !!d.fav;
+}
+
+function applyAll() {
+  frames.forEach((_, i) => applyFrame(i));
+  drawDedication();
+  if (setup.song && setup.song !== lastSong) { lastSong = setup.song; audio.src = setup.song; }
+}
+
+function sendSetup() {
+  clearTimeout(sendT);
+  sendT = setTimeout(() => { if (socket && socket.connected) socket.emit('setup', setup); }, 300);
+}
+
+function saveLocal() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(setup)); }
+  catch (e) { toast('Too big to save on this device. It still shares live.'); }
+}
+
+function loadLocal() {
+  try { const d = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); if (d) Object.assign(setup, d); } catch (e) {}
+  setup.frames = setup.frames || [];
+  for (let i = 0; i < FRAME_SPOTS.length; i++) if (setup.frames[i] === undefined) setup.frames[i] = null;
+  if (!setup.dedication) setup.dedication = CONFIG.dedication;
+  if (!setup.question) setup.question = CONFIG.question;
+}
+
+// ---------- Avatars ----------
+function makeAvatar(gender, name) {
+  const g = new THREE.Group();
+  const top = gender === 'female' ? 0xff7fb0 : 0x2e6fd8;
+  const hair = gender === 'female' ? 0x8b3a2b : 0x222222;
+  const m = c => new THREE.MeshStandardMaterial({ color: c });
+  const legL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.8, 0.22), m(0x333344)); legL.position.set(-0.13, 0.4, 0);
+  const legR = legL.clone(); legR.position.x = 0.13;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.7, 0.3), m(top)); body.position.y = 1.15;
+  const armL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.6, 0.16), m(top)); armL.position.set(-0.33, 1.15, 0);
+  const armR = armL.clone(); armR.position.x = 0.33;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 20, 16), m(0xf1c27d)); head.position.y = 1.75;
+  const hairM = new THREE.Mesh(new THREE.SphereGeometry(0.25, 20, 16, 0, Math.PI * 2, 0, Math.PI / 2.2), m(hair));
+  hairM.position.y = 1.8;
+  g.add(legL, legR, body, armL, armR, head, hairM);
+  const label = textSprite(name || (gender === 'female' ? 'Her' : 'Him'));
+  label.position.y = 2.25;
+  g.add(label);
+  scene.add(g);
+  return g;
+}
+
+function makePartner(name, gender) {
+  if (!scene) return;
+  if (avatars.partner) scene.remove(avatars.partner);
+  avatars.partner = makeAvatar(gender, name);
+}
+
+function textSprite(text) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+  const x = c.getContext('2d');
+  x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(0, 0, 512, 128);
+  x.fillStyle = '#fff'; x.font = 'bold 52px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(text.slice(0, 16), 256, 64);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+  sp.scale.set(1.4, 0.35, 1);
+  return sp;
+}
+
+function emojiSprite(e, scale = 0.5) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const x = c.getContext('2d');
+  x.font = '96px serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(e, 64, 70);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }));
+  s.scale.set(scale, scale, 1);
+  return s;
+}
+
+// ---------- Effects ----------
+function burst(pos, emoji, n = 12) {
+  for (let i = 0; i < n; i++) {
+    const s = emojiSprite(emoji);
+    s.position.copy(pos).add(new THREE.Vector3((Math.random() - 0.5) * 1.5, (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 1.5));
+    scene.add(s);
+    parts.push({ s, vy: 0.6 + Math.random() * 0.8, vx: (Math.random() - 0.5) * 0.6, life: 1.8 + Math.random() });
+  }
+}
+
+function bubble(pos, emoji) {
+  const s = emojiSprite(emoji, 0.8);
+  s.position.copy(pos);
+  scene.add(s);
+  parts.push({ s, vy: 0.25, vx: 0, life: 2.2 });
+}
+
+function inFront() {
+  return new THREE.Vector3(player.x - Math.sin(player.yaw) * 2, 1.5, player.z - Math.cos(player.yaw) * 2);
+}
+
+function celebrate() { burst(inFront(), '💖', 30); }
+
+// ---------- Emotes & question ----------
+function emote(k, extra = {}) {
+  const found = Object.values(EMOTES).find(x => x.k === k);
+  const em = found ? found.e : (k === 'yes' ? '💖' : '❓');
+  if (k !== 'question') bubble(inFront(), em);
+  if (k === 'kiss' || k === 'ring') burst(inFront(), '💖', 10);
+  if (socket && socket.connected) socket.emit('emote', { key: k, ...extra });
+}
+
+function onEmote(d) {
+  if (d.key === 'question') { openQuestion(d.text); return; }
+  if (d.key === 'yes') { celebrate(); toast(CONFIG.afterYes); return; }
+  const found = Object.values(EMOTES).find(x => x.k === d.key);
+  if (avatars.partner) {
+    const p = avatars.partner.position.clone(); p.y += 2.5;
+    bubble(p, found ? found.e : '✨');
+    if (d.key === 'kiss' || d.key === 'ring') burst(p, '💖', 10);
+  }
+}
+
+function openQuestion(text) {
+  $('qText').textContent = text;
+  $('qHint').textContent = '';
+  noCount = 0;
+  $('qYes').style.transform = '';
+  $('qNo').style.display = '';
+  $('qModal').style.display = 'flex';
+}
+
+$('qYes').onclick = () => { $('qModal').style.display = 'none'; celebrate(); emote('yes'); };
+$('qNo').onclick = () => {
+  noCount++;
+  const L = CONFIG.noLines;
+  $('qYes').style.transform = `scale(${1 + noCount * 0.3})`;
+  if (noCount <= L.length) $('qHint').textContent = L[noCount - 1];
+  if (noCount > L.length) $('qNo').style.display = 'none';
+};
+
+// ---------- Sitting ----------
+function toggleSit() {
+  if (player.sit) {
+    player.sit = false;
+    player.x -= Math.sin(player.yaw) * 0.8;
+    player.z -= Math.cos(player.yaw) * 0.8;
+    return;
+  }
+  const b = benches.find(b => Math.hypot(b.x - player.x, b.z - player.z) < 2.8);
+  if (!b) { toast('Walk up to a bench and press F'); return; }
+  const off = myGender === 'female' ? -0.8 : 0.8;
+  player.x = b.x + Math.cos(b.ry) * off;
+  player.z = b.z - Math.sin(b.ry) * off;
+  player.seatRy = b.ry;
+  player.sit = true;
+}
+
+// ---------- Controls ----------
+addEventListener('keydown', e => {
+  if (!started || ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  keys[e.code] = true;
+  if (e.code === 'KeyP') togglePanel();
+  if (e.code === 'KeyF') toggleSit();
+  if (e.code === 'KeyM') { audio.paused ? audio.play().catch(() => {}) : audio.pause(); }
+  if (EMOTES[e.key]) emote(EMOTES[e.key].k);
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+
+addEventListener('mousemove', e => {
+  if (document.pointerLockElement === renderer?.domElement) {
+    player.yaw -= e.movementX * 0.002;
+    player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - e.movementY * 0.002));
+  }
+});
+
+addEventListener('resize', () => {
+  if (!renderer) return;
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+const raycaster = new THREE.Raycaster();
+document.addEventListener('click', e => {
+  if (!started || e.target.closest('#panel, #join, #qModal')) return;
+  if (!panelOpen) { renderer.domElement.requestPointerLock(); return; }
+  const ndc = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const hit = raycaster.intersectObjects(frames.map(f => f.photo))[0];
+  if (!hit) return;
+  const i = hit.object.userData.frame;
+  if (selectedSrc) {
+    setup.frames[i] = { src: selectedSrc, caption: $('cap').value.trim(), fav: $('fav').checked };
+    applyFrame(i); saveLocal(); sendSetup();
+    $('selInfo').textContent = 'Hung in frame ' + (i + 1) + '. Pick another photo to keep going.';
+  } else {
+    selectedFrame = i;
+    const d = setup.frames[i];
+    $('cap').value = d ? d.caption || '' : '';
+    $('fav').checked = d ? !!d.fav : false;
+    $('selInfo').textContent = 'Editing frame ' + (i + 1) + '. Pick a photo to replace it, or clear it.';
+  }
+});
+
+// ---------- Panel ----------
+function togglePanel() {
+  panelOpen = !panelOpen;
+  $('panel').style.display = panelOpen ? 'block' : 'none';
+  if (panelOpen) document.exitPointerLock();
+}
+
+function shrink(file) {
+  return new Promise(res => {
+    const r = new FileReader();
+    r.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const s = Math.min(1, 1000 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        res(c.toDataURL('image/jpeg', 0.8));
+      };
+      img.src = r.result;
+    };
+    r.readAsDataURL(file);
+  });
+}
+
+function renderThumbs() {
+  $('thumbs').innerHTML = '';
+  library.forEach(src => {
+    const im = new Image();
+    im.src = src;
+    if (src === selectedSrc) im.className = 'sel';
+    im.onclick = () => {
+      selectedSrc = src; selectedFrame = null;
+      $('selInfo').textContent = 'Now click a frame on the wall to hang it.';
+      renderThumbs();
+    };
+    $('thumbs').appendChild(im);
+  });
+}
+
+$('files').onchange = async e => {
+  for (const f of e.target.files) {
+    if (library.length >= 45) break;
+    library.push(await shrink(f));
+  }
+  renderThumbs();
+};
+
+$('clearBtn').onclick = () => {
+  if (selectedFrame === null) { toast('Click a frame first'); return; }
+  setup.frames[selectedFrame] = null;
+  applyFrame(selectedFrame); saveLocal(); sendSetup();
+  toast('Frame cleared');
+};
+
+$('cap').oninput = () => {
+  if (selectedFrame !== null && setup.frames[selectedFrame]) {
+    setup.frames[selectedFrame].caption = $('cap').value.trim();
+    applyFrame(selectedFrame); saveLocal(); sendSetup();
+  }
+};
+
+$('ded').oninput = () => { setup.dedication = $('ded').value; drawDedication(); saveLocal(); sendSetup(); };
+$('q').oninput = () => { setup.question = $('q').value; saveLocal(); sendSetup(); };
+$('q').value = setup.question || '';
+$('ded').value = setup.dedication || '';
+$('askBtn').onclick = () => {
+  if (!setup.question) { toast('Type a question first'); return; }
+  asked = true;
+  emote('question', { text: setup.question });
+};
+
+$('song').onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  if (f.size > 6 * 1024 * 1024) { toast('Song is over 6 MB. Try a shorter file.'); return; }
+  const r = new FileReader();
+  r.onload = () => {
+    setup.song = r.result; lastSong = setup.song;
+    audio.src = setup.song; audio.play().catch(() => {});
+    saveLocal(); sendSetup();
+  };
+  r.readAsDataURL(f);
+};
+
+// ---------- Movement, sync, loop ----------
+function toast(t) {
+  const el = $('toast');
+  el.textContent = t; el.style.opacity = 1;
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => el.style.opacity = 0, 3000);
+}
+
+function update(dt) {
+  if (!player.sit) {
+    const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
+    const rx = Math.cos(player.yaw), rz = -Math.sin(player.yaw);
+    let mx = 0, mz = 0;
+    if (keys.KeyW || keys.ArrowUp) { mx += fx; mz += fz; }
+    if (keys.KeyS || keys.ArrowDown) { mx -= fx; mz -= fz; }
+    if (keys.KeyD || keys.ArrowRight) { mx += rx; mz += rz; }
+    if (keys.KeyA || keys.ArrowLeft) { mx -= rx; mz -= rz; }
+    const len = Math.hypot(mx, mz);
+    if (len > 0) { player.x += mx / len * 3.2 * dt; player.z += mz / len * 3.2 * dt; }
+    player.x = Math.max(-9.3, Math.min(9.3, player.x));
+    player.z = Math.max(-12.3, Math.min(12.3, player.z));
+  }
+  camera.position.set(player.x, player.sit ? 1.15 : 1.65, player.z);
+  camera.rotation.set(player.pitch, player.yaw, 0);
+
+  // Hearts when walking near a favourite photo
+  heartTimer -= dt;
+  if (heartTimer <= 0) {
+    const near = frames.find((f, i) => setup.frames[i] && setup.frames[i].fav &&
+      Math.hypot(f.group.position.x - player.x, f.group.position.z - player.z) < 4.5);
+    if (near) { burst(near.group.position.clone().add(new THREE.Vector3(0, 0.5, 0)), '❤️', 2); heartTimer = 1.6; }
+    else heartTimer = 0.2;
+  }
+
+  // Petals drifting from the ceiling
+  petalTimer -= dt;
+  if (petalTimer <= 0) {
+    petalTimer = 1.2;
+    const s = emojiSprite('🌸', 0.4);
+    s.position.set((Math.random() - 0.5) * 18, 4.6, (Math.random() - 0.5) * 24);
+    scene.add(s);
+    parts.push({ s, vy: -0.5, vx: (Math.random() - 0.5) * 0.3, life: 6 });
+  }
+
+  // Partner smooth movement
+  if (avatars.partner && partnerTarget) {
+    const a = avatars.partner, t = partnerTarget, k = Math.min(1, dt * 8);
+    a.position.x += (t.x - a.position.x) * k;
+    a.position.z += (t.z - a.position.z) * k;
+    a.position.y = t.sit ? 0.42 : 0;
+    a.rotation.y = t.ry;
+  }
+
+  // Particles
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i];
+    p.life -= dt;
+    p.s.position.y += p.vy * dt;
+    p.s.position.x += p.vx * dt;
+    p.s.material.opacity = Math.max(0, Math.min(1, p.life));
+    if (p.life <= 0) { scene.remove(p.s); parts.splice(i, 1); }
+  }
+}
+
+setInterval(() => {
+  if (socket && socket.connected && started) {
+    socket.emit('state', { x: player.x, z: player.z, ry: player.sit ? player.seatRy : player.yaw, sit: player.sit });
+  }
+}, 100);
+
+function loop() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  update(dt);
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
