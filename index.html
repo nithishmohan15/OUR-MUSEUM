@@ -2,375 +2,177 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Our Museum 💗</title>
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, sans-serif; background: #111; }
-  canvas { display: block; }
-  .ov { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(40,20,30,.85); z-index: 10; }
-  .card { background: #fff; color: #333; padding: 24px; border-radius: 16px; width: min(340px, 90vw); box-sizing: border-box; box-shadow: 0 10px 40px rgba(0,0,0,.3); }
-  .card h2 { margin: 0 0 12px; color: #c2185b; }
-  .card label { font-size: 13px; color: #555; }
-  .card input, .card select { width: 100%; box-sizing: border-box; margin: 4px 0 10px; padding: 8px; border: 1px solid #ddd; border-radius: 8px; }
-  button { background: #e91e63; color: #fff; border: 0; border-radius: 10px; padding: 9px 14px; cursor: pointer; font-size: 14px; margin: 3px; }
-  button.alt { background: #5c6bc0; }
-  #panel { position: fixed; right: 12px; top: 12px; width: 280px; max-height: 92vh; overflow: auto; background: rgba(255,255,255,.95); border-radius: 14px; padding: 12px; box-sizing: border-box; display: none; font-size: 13px; color: #333; z-index: 5; }
-  #panel h3 { margin: 10px 0 4px; color: #c2185b; font-size: 14px; }
-  #panel input[type=text], #panel textarea { width: 100%; box-sizing: border-box; padding: 6px; border: 1px solid #ddd; border-radius: 6px; margin-bottom: 6px; }
-  .thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-  .thumbs img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; cursor: pointer; border: 2px solid transparent; }
-  .thumbs img.sel { border-color: #e91e63; }
-  #hud { position: fixed; left: 12px; bottom: 12px; color: #fff; background: rgba(0,0,0,.4); padding: 8px 12px; border-radius: 10px; font-size: 12px; z-index: 4; line-height: 1.6; }
-  #toast { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); background: rgba(233,30,99,.92); color: #fff; padding: 8px 16px; border-radius: 20px; font-size: 14px; opacity: 0; transition: opacity .4s; z-index: 30; pointer-events: none; }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;background:#120c10;color:#fff}
+  canvas{display:block;touch-action:none}
+  .hidden{display:none!important}
+  #start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 20%,#ffd6e7,#7b3b63 55%,#2a1630);z-index:20}
+  #start .card{width:min(380px,92vw);text-align:center;padding:28px 22px;border-radius:24px;background:rgba(255,255,255,.12);backdrop-filter:blur(10px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  #start h1{font-family:Georgia,serif;font-weight:400;letter-spacing:.2em;font-size:26px;margin:0 0 6px}
+  #start p.sub{opacity:.75;margin:0 0 22px;font-size:14px}
+  .field{width:100%;padding:14px;border-radius:14px;border:0;font-size:17px;text-align:center;background:rgba(255,255,255,.92);color:#333;outline:none}
+  .chars{display:flex;gap:12px;margin:16px 0}
+  .charBtn{flex:1;padding:14px 0;border-radius:16px;border:2px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font-size:16px;cursor:pointer}
+  .charBtn.on{border-color:#ffb3d1;background:rgba(255,179,209,.28)}
+  .btn{width:100%;padding:14px;border-radius:16px;border:0;font-size:17px;cursor:pointer;margin-top:8px}
+  .primary{background:linear-gradient(90deg,#ff5c8a,#ff8fb1);color:#fff}
+  .ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4)}
+  #err{min-height:20px;color:#ffd0dd;font-size:14px;margin-top:10px}
+  #hud{position:fixed;left:12px;top:12px;background:rgba(0,0,0,.45);padding:8px 12px;border-radius:12px;font-size:12px;z-index:4;line-height:1.6;display:none}
+  #panel{position:fixed;right:12px;top:12px;width:300px;max-height:92vh;overflow:auto;background:rgba(255,255,255,.97);color:#333;border-radius:16px;padding:14px;display:none;z-index:8;font-size:13px}
+  #panel h3{margin:12px 0 6px;color:#c2185b;font-size:14px}
+  #panel input[type=text],#panel textarea{width:100%;padding:7px;border:1px solid #ddd;border-radius:8px;margin:4px 0}
+  .pbtn{background:#e91e63;color:#fff;border:0;border-radius:10px;padding:8px 12px;cursor:pointer;margin:3px 2px;font-size:13px}
+  .thumbs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:6px}
+  .thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;cursor:pointer;border:2px solid transparent}
+  .thumbs img.sel{border-color:#e91e63}
+  #toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:rgba(233,30,99,.92);color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .4s;z-index:30;pointer-events:none;white-space:nowrap}
+  .ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(40,20,30,.85);z-index:25}
+  .ov .card{background:#fff;color:#333;padding:24px;border-radius:18px;width:min(340px,90vw);text-align:center}
+  .ov h2{color:#c2185b;margin:0 0 8px}
+  #stick{position:fixed;left:24px;bottom:24px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.35);display:none;z-index:6}
+  #knob{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.75);transform:translate(-50%,-50%)}
+  #touchbar{position:fixed;right:10px;bottom:14px;display:none;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:72vw;z-index:6}
+  #touchbar button{background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:12px;padding:10px 12px;font-size:13px}
+  .touch #stick{display:block}
+  .touch #touchbar{display:flex}
 </style>
 </head>
 <body>
 
-<div id="join" class="ov">
+<div id="start">
   <div class="card">
-    <h2>Our Museum 💗</h2>
-    <label>Your name</label>
-    <input id="name" placeholder="e.g. Henry">
-    <label>Your character</label>
-    <select id="gender">
-      <option value="male">Him (dark hair, blue shirt)</option>
-      <option value="female">Her (reddish hair, pink top)</option>
-    </select>
-    <label>Room name</label>
-    <input id="room" placeholder="e.g. birthday-2026">
-    <label>Secret code (only you two know)</label>
-    <input id="code" type="password">
-    <button id="enter">Enter the museum</button>
-    <div id="joinErr" style="color:#c00;font-size:13px;min-height:18px"></div>
+    <h1>OUR MUSEUM</h1>
+    <p class="sub">Walk through our memories together 💗</p>
+    <input id="name" class="field" placeholder="Your name" maxlength="20" autocomplete="off">
+    <div class="chars">
+      <button class="charBtn" data-g="male">Him</button>
+      <button class="charBtn" data-g="female">Her</button>
+    </div>
+    <button id="enter" class="btn primary">Enter together</button>
+    <button id="alone" class="btn ghost">Walk alone</button>
+    <div id="err"></div>
   </div>
+</div>
+
+<div id="hud">WASD move · mouse look · V view · F sit · P photos<br>1 wave · 2 hold · 3 hug · 4 dance · 5 laugh · 6 kiss · R rose · T ring</div>
+
+<div id="stick"><div id="knob"></div></div>
+<div id="touchbar">
+  <button id="viewBtn">View</button>
+  <button id="sitBtn">Sit</button>
+  <button id="photoBtn">Photos</button>
+  <button data-emote="wave">Wave</button>
+  <button data-emote="hold">Hold</button>
+  <button data-emote="hug">Hug</button>
+  <button data-emote="dance">Dance</button>
+  <button data-emote="laugh">Laugh</button>
+  <button data-emote="kiss">Kiss</button>
+  <button data-emote="rose">🌹 Rose</button>
+  <button data-emote="ring">💍 Ring</button>
 </div>
 
 <div id="panel">
-  <h3>Hang photos</h3>
-  <input type="file" id="files" accept="image/jpeg,image/png,image/webp" multiple>
+  <h3>Photos (<span id="count">0</span> of 45)</h3>
+  <input type="file" id="files" accept="image/*" multiple>
   <div class="thumbs" id="thumbs"></div>
-  <p id="selInfo" style="margin:6px 0">Pick a photo, then click a frame on the wall.</p>
-  <input type="text" id="cap" placeholder="Caption under the photo">
-  <label><input type="checkbox" id="fav"> Favourite (hearts when she walks by)</label>
-  <div><button id="clearBtn" class="alt">Clear selected frame</button></div>
-
-  <h3>Dedication (entrance)</h3>
+  <button class="pbtn" id="auto">Auto-arrange all</button>
+  <button class="pbtn" id="clearBtn">Clear selected frame</button>
+  <p id="selInfo" style="margin:6px 0;color:#555">Pick a photo, then click a frame on the wall.</p>
+  <input type="text" id="cap" placeholder="Caption for selected frame">
+  <label><input type="checkbox" id="fav"> ❤️ Hearts when she passes</label>
+  <h3>Dedication</h3>
   <textarea id="ded" rows="3"></textarea>
-
   <h3>Question & song</h3>
-  <input type="text" id="q" placeholder="Your question, e.g. Will you be my forever?">
-  <button id="askBtn">Ask her now</button>
-  <label style="display:block;margin-top:8px">Song (MP3, up to 6 MB)</label>
+  <input type="text" id="q" placeholder="Your question">
+  <button class="pbtn" id="askBtn">Ask her now</button>
+  <label style="display:block;margin-top:6px">Song (MP3, max 6 MB)</label>
   <input type="file" id="song" accept="audio/*">
-  <p style="font-size:11px;color:#777">Layout saves on this device. Photos go only to her live and are never stored on the server.</p>
+  <h3>Keep it forever</h3>
+  <button class="pbtn" id="exportBtn">Save museum file</button>
+  <p style="font-size:11px;color:#777">Downloads one .html file with all your photos. Open it anytime, even without the server.</p>
 </div>
 
-<div id="qModal" class="ov" style="display:none">
-  <div class="card" style="text-align:center">
+<div id="qModal" class="ov">
+  <div class="card">
     <h2 id="qText"></h2>
     <p id="qHint" style="min-height:2.5em;color:#555"></p>
-    <button id="qYes" style="font-size:20px;padding:12px 26px">Yes 💖</button>
-    <button id="qNo" class="alt" style="font-size:16px">No</button>
+    <button class="pbtn" id="qYes" style="font-size:20px;padding:12px 26px">Yes 💖</button>
+    <button class="pbtn" id="qNo" style="background:#5c6bc0;font-size:15px">No</button>
   </div>
 </div>
 
-<div id="hud">WASD move · mouse look · F sit · 1 wave · 2 hold · 3 kiss · 4 flower · 5 ring<br>P hang photos · M music · click screen to look around</div>
 <div id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.min.js"></script>
 <script>
-// ===================== SETTINGS: edit these =====================
-const SERVER_URL = (location.hostname === 'localhost' || location.protocol === 'file:')
-  ? 'http://localhost:3000'
-  : 'https://our-museum-w3n3.onrender.com'; // paste your Render URL here
+// ================= SETTINGS: edit these =================
+const SERVER_URL = (location.protocol === 'file:' || location.hostname === 'localhost')
+  ? 'http://localhost:3000' : 'https://our-museum-w3n3.onrender.com';
+const ROOM = 'our-museum';
+const ROOM_CODE = '1507';   // a secret code only you two know
 const CONFIG = {
-  dedicationTitle: 'A PERMANENT COLLECTION',
   dedication: 'I made this for you, with a few of my favourite memories.',
   question: 'Will you be my forever?',
   noLines: ['wait… are you sure? 🥺', 'hmm, wrong button i think 🤨', 'try again 😭', 'be serious 😤', 'last chance… 😳'],
-  afterYes: "i knew you'd say yes 🥹"
+  yesLine: "i knew you'd say yes 🥹"
 };
-const STORAGE_KEY = 'our-museum-v1';
-// ================================================================
+// ========================================================
 
-const ROOM = { w: 20, d: 26 };
-const FRAME_SPOTS = [];
-for (const x of [-7, -3.5, 0, 3.5, 7]) FRAME_SPOTS.push({ x, y: 2.2, z: -12.9, nx: 0, nz: 1, ry: 0 });
-for (const z of [-8, -4, 0, 4, 8]) {
-  FRAME_SPOTS.push({ x: -9.9, y: 2.2, z, nx: 1, nz: 0, ry: Math.PI / 2 });
-  FRAME_SPOTS.push({ x: 9.9, y: 2.2, z, nx: -1, nz: 0, ry: -Math.PI / 2 });
+const SAVE_KEY = 'our-museum-v2';
+const PRELOAD_DATA = window.PRELOAD || null;
+const isTouch = matchMedia('(pointer:coarse)').matches;
+const $ = id => document.getElementById(id);
+const now = () => performance.now() / 1000;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// Hall: x -12..12, z -22..22. Frames on all walls, two rows each.
+const SPOTS = [];
+for (let x = -9; x <= 9; x += 3) for (const y of [1.9, 3.6]) SPOTS.push({ x, y, z: -21.9, ry: 0 });
+for (let z = -18; z <= 18; z += 4) for (const y of [1.9, 3.6]) {
+  SPOTS.push({ x: -11.9, y, z, ry: Math.PI / 2 });
+  SPOTS.push({ x: 11.9, y, z, ry: -Math.PI / 2 });
 }
+const rank = s => Math.hypot(s.x, s.z + 21.9) + (s.y > 3 ? 2 : 0) + (s.x === 11.9 || s.x === -11.9 ? 1 : 0);
+SPOTS.sort((a, b) => rank(a) - rank(b));
+
+const BENCHES = [
+  { x: 0, z: -4, ry: Math.PI },
+  { x: -6, z: 4, ry: -Math.PI / 2 },
+  { x: 6, z: 4, ry: Math.PI / 2 },
+  { x: 0, z: -14, ry: Math.PI }
+];
+
+const EMOTE_KEYS = { '1': 'wave', '2': 'hold', '3': 'hug', '4': 'dance', '5': 'laugh', '6': 'kiss', 'r': 'rose', 't': 'ring' };
+const EMOTE_TIME = { wave: 2.5, hold: 4, hug: 4, dance: 5, laugh: 3, kiss: 3, rose: 8, ring: 9 };
 
 let scene, camera, renderer, clock, socket = null;
-let myName = '', myGender = 'male', started = false;
-const frames = [], benches = [], parts = [], library = [];
-const setup = { frames: [], dedication: '', question: '', song: '' };
-const player = { x: 0, z: 10, yaw: Math.PI, pitch: 0, sit: false, seatRy: 0 };
+let started = false, myName = '', myGender = null, thirdPerson = false, panelOpen = false;
+const frames = [], particles = [], library = [];
+const setup = { frames: [], dedication: CONFIG.dedication, question: '', song: '' };
+const P = { x: 0, z: 16, yaw: 0, pitch: 0, sit: false, emote: null, emoteEnd: 0, moving: false, phase: 0 };
+let me = null, partner = null, partnerState = null, pendingPartner = null, partnerPhase = 0, partnerLastEmote = null;
 const keys = {};
-const avatars = { me: null, partner: null };
-let partnerTarget = null, partnerSitBefore = false, asked = false;
-let selectedSrc = null, selectedFrame = null, panelOpen = false;
-let noCount = 0, heartTimer = 0, petalTimer = 0, lastSong = '', sendT = null;
-const EMOTES = {
-  1: { k: 'wave', e: '👋' }, 2: { k: 'hold', e: '🤝' }, 3: { k: 'kiss', e: '💋' },
-  4: { k: 'flower', e: '🌹' }, 5: { k: 'ring', e: '💍' }
-};
+let stickX = 0, stickY = 0;
+let selectedSrc = null, selectedFrame = null, lastSong = '', sendTimer = null, heartT = 0, petalT = 0, noCount = 0;
 const audio = new Audio();
 audio.loop = true;
-audio.volume = 0.4;
-const $ = id => document.getElementById(id);
+audio.volume = 0.45;
 
-// ---------- Join ----------
-$('enter').onclick = () => {
-  myName = $('name').value.trim();
-  myGender = $('gender').value;
-  const room = $('room').value.trim(), code = $('code').value;
-  if (!myName || !room || !code) { $('joinErr').textContent = 'Please fill in all fields'; return; }
-  $('joinErr').textContent = 'Connecting…';
-
-  socket = io(SERVER_URL, { transports: ['websocket', 'polling'] });
-  socket.on('connect_error', () => { $('joinErr').textContent = 'Could not reach the server. Is it awake?'; });
-  socket.on('partner-joined', p => { toast(p.name + ' joined 💗'); makePartner(p.name, p.gender); });
-  socket.on('partner-left', () => {
-    toast('Your partner left the museum');
-    if (avatars.partner) { scene.remove(avatars.partner); avatars.partner = null; }
-    partnerTarget = null;
-  });
-  socket.on('state', s => {
-    partnerTarget = s;
-    if (s.sit && !partnerSitBefore && myGender === 'male' && setup.question && !asked) {
-      asked = true;
-      emote('question', { text: setup.question });
-    }
-    partnerSitBefore = !!s.sit;
-  });
-  socket.on('emote', onEmote);
-  socket.on('setup', d => { Object.assign(setup, d); applyAll(); saveLocal(); });
-  socket.on('setup-request', () => { if (setup.dedication || setup.frames.some(Boolean)) sendSetup(); });
-
-  socket.emit('join', { room, code, name: myName, gender: myGender }, res => {
-    if (!res || !res.ok) {
-      $('joinErr').textContent = res ? res.error : 'Could not join';
-      socket.disconnect();
-      return;
-    }
-    $('join').style.display = 'none';
-    startScene();
-    const other = Object.entries(res.players).find(([id]) => id !== socket.id);
-    if (other) makePartner(other[1].name, other[1].gender);
-    socket.emit('setup-request');
-    if (setup.song) audio.play().catch(() => {});
-  });
-};
-
-// ---------- Scene ----------
-function startScene() {
-  started = true;
-  scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xf4ede4);
-  camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 100);
-  camera.rotation.order = 'YXZ';
-  renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.setSize(innerWidth, innerHeight);
-  document.body.appendChild(renderer.domElement);
-  scene.add(new THREE.AmbientLight(0xffffff, 0.6));
-
-  buildRoom();
-  buildBenches();
-  buildFrames();
-  buildDedication();
-  avatars.me = makeAvatar(myGender, myName);
-  avatars.me.visible = false; // you see her, not yourself, so the camera stays clear
-  loadLocal();
-  applyAll();
-  clock = new THREE.Clock();
-  loop();
+// ---------- Helpers ----------
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg; el.style.opacity = 1;
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => el.style.opacity = 0, 2800);
 }
-
-function buildRoom() {
-  const wall = new THREE.MeshStandardMaterial({ color: 0xfafafa, side: THREE.DoubleSide });
-  const floorM = new THREE.MeshStandardMaterial({ color: 0xc69c6d, roughness: 0.6 });
-  const plane = (w, h, m) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
-  const floor = plane(ROOM.w, ROOM.d, floorM); floor.rotation.x = -Math.PI / 2; scene.add(floor);
-  const ceil = plane(ROOM.w, ROOM.d, wall); ceil.rotation.x = Math.PI / 2; ceil.position.y = 5; scene.add(ceil);
-  const back = plane(ROOM.w, 5, wall); back.position.set(0, 2.5, -13); scene.add(back);
-  const front = plane(ROOM.w, 5, wall); front.position.set(0, 2.5, 13); front.rotation.y = Math.PI; scene.add(front);
-  const left = plane(ROOM.d, 5, wall); left.position.set(-10, 2.5, 0); left.rotation.y = Math.PI / 2; scene.add(left);
-  const right = plane(ROOM.d, 5, wall); right.position.set(10, 2.5, 0); right.rotation.y = -Math.PI / 2; scene.add(right);
-}
-
-function buildBenches() {
-  const wood = new THREE.MeshStandardMaterial({ color: 0x8d5a2b });
-  [{ x: 0, z: 0, ry: Math.PI }, { x: -5.5, z: -6, ry: Math.PI / 2 }, { x: 5.5, z: -6, ry: -Math.PI / 2 }].forEach(b => {
-    const g = new THREE.Group();
-    const seat = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.12, 0.6), wood); seat.position.y = 0.45;
-    const back = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.7, 0.1), wood); back.position.set(0, 0.85, -0.3);
-    g.add(seat, back);
-    for (const lx of [-1.4, 1.4]) for (const lz of [-0.2, 0.2]) {
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.45, 0.1), wood);
-      leg.position.set(lx, 0.22, lz); g.add(leg);
-    }
-    g.position.set(b.x, 0, b.z); g.rotation.y = b.ry;
-    scene.add(g); benches.push(b);
-  });
-  // Spotlight on the centre bench
-  const sp = new THREE.SpotLight(0xfff3e0, 0.5, 14, Math.PI / 5, 0.6);
-  sp.position.set(0, 4.6, 0); sp.target.position.set(0, 0, 0);
-  scene.add(sp, sp.target);
-}
-
-function buildFrames() {
-  FRAME_SPOTS.forEach((s, i) => {
-    const g = new THREE.Group();
-    g.add(new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.9, 0.1), new THREE.MeshStandardMaterial({ color: 0x6b4423 })));
-    const photo = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.6), new THREE.MeshStandardMaterial({ color: 0xf2ece4 }));
-    photo.position.z = 0.06; photo.userData.frame = i; g.add(photo);
-    const plate = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.3), new THREE.MeshBasicMaterial({ transparent: true }));
-    plate.position.set(0, -1.2, 0.06); g.add(plate);
-    g.position.set(s.x, s.y, s.z); g.rotation.y = s.ry;
-    scene.add(g);
-    const sp = new THREE.SpotLight(0xfff3e0, 0.6, 12, Math.PI / 7, 0.5);
-    sp.position.set(s.x + s.nx * 2.5, 4.3, s.z + s.nz * 2.5);
-    sp.target.position.set(s.x, s.y, s.z);
-    scene.add(sp, sp.target);
-    frames.push({ group: g, photo, plate, index: i, fav: false });
-    drawPlate(frames[i], '');
-  });
-}
-
-let dedMesh;
-function buildDedication() {
-  dedMesh = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.4), new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide }));
-  dedMesh.position.set(0, 2.4, 12.85);
-  dedMesh.rotation.y = Math.PI;
-  scene.add(dedMesh);
-}
-
-function drawDedication() {
-  if (!dedMesh) return;
-  const c = document.createElement('canvas'); c.width = 1200; c.height = 480;
-  const x = c.getContext('2d');
-  x.fillStyle = '#fbf6ee'; x.fillRect(0, 0, 1200, 480);
-  x.strokeStyle = '#c9a46a'; x.lineWidth = 8; x.strokeRect(20, 20, 1160, 440);
-  x.fillStyle = '#b07a3b'; x.font = 'bold 38px Georgia, serif'; x.textAlign = 'center';
-  x.fillText(CONFIG.dedicationTitle, 600, 100);
-  x.fillStyle = '#3a2a20'; x.font = 'italic 52px Georgia, serif';
-  wrapText(x, setup.dedication || CONFIG.dedication, 600, 200, 1000, 68);
-  dedMesh.material.map = new THREE.CanvasTexture(c);
-  dedMesh.material.needsUpdate = true;
-}
-
-function wrapText(x, text, cx, y, maxW, lh) {
-  let line = '';
-  for (const w of text.split(' ')) {
-    const t = line + w + ' ';
-    if (x.measureText(t).width > maxW && line) { x.fillText(line.trim(), cx, y); line = w + ' '; y += lh; }
-    else line = t;
-  }
-  x.fillText(line.trim(), cx, y);
-}
-
-function drawPlate(f, text) {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 64;
-  const x = c.getContext('2d');
-  x.fillStyle = '#2b1b12'; x.fillRect(0, 0, 512, 64);
-  if (text) {
-    x.fillStyle = '#fff8ef'; x.font = '28px Georgia, serif';
-    x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillText(text.slice(0, 40), 256, 34);
-  }
-  f.plate.material.map = new THREE.CanvasTexture(c);
-  f.plate.material.needsUpdate = true;
-}
-
-// ---------- Photos on the wall ----------
-function applyFrame(i) {
-  const f = frames[i], d = setup.frames[i];
-  if (!d) {
-    f.photo.material.map = null;
-    f.photo.material.color.set(0xf2ece4);
-    f.photo.material.needsUpdate = true;
-    f.photo.scale.set(1, 1, 1);
-    drawPlate(f, ''); f.fav = false;
-    return;
-  }
-  new THREE.TextureLoader().load(d.src, tex => {
-    f.photo.material.map = tex;
-    f.photo.material.color.set(0xffffff);
-    f.photo.material.needsUpdate = true;
-    const a = tex.image.width / tex.image.height, maxW = 2.2, maxH = 1.6;
-    let w = maxW, h = maxH;
-    if (a > maxW / maxH) h = maxW / a; else w = maxH * a;
-    f.photo.scale.set(w / maxW, h / maxH, 1);
-  });
-  drawPlate(f, d.caption || '');
-  f.fav = !!d.fav;
-}
-
-function applyAll() {
-  frames.forEach((_, i) => applyFrame(i));
-  drawDedication();
-  if (setup.song && setup.song !== lastSong) { lastSong = setup.song; audio.src = setup.song; }
-}
-
-function sendSetup() {
-  clearTimeout(sendT);
-  sendT = setTimeout(() => { if (socket && socket.connected) socket.emit('setup', setup); }, 300);
-}
-
-function saveLocal() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(setup)); }
-  catch (e) { toast('Too big to save on this device. It still shares live.'); }
-}
-
-function loadLocal() {
-  try { const d = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); if (d) Object.assign(setup, d); } catch (e) {}
-  setup.frames = setup.frames || [];
-  for (let i = 0; i < FRAME_SPOTS.length; i++) if (setup.frames[i] === undefined) setup.frames[i] = null;
-  if (!setup.dedication) setup.dedication = CONFIG.dedication;
-  if (!setup.question) setup.question = CONFIG.question;
-}
-
-// ---------- Avatars ----------
-function makeAvatar(gender, name) {
-  const g = new THREE.Group();
-  const top = gender === 'female' ? 0xff7fb0 : 0x2e6fd8;
-  const hair = gender === 'female' ? 0x8b3a2b : 0x222222;
-  const m = c => new THREE.MeshStandardMaterial({ color: c });
-  const legL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.8, 0.22), m(0x333344)); legL.position.set(-0.13, 0.4, 0);
-  const legR = legL.clone(); legR.position.x = 0.13;
-  const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.7, 0.3), m(top)); body.position.y = 1.15;
-  const armL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.6, 0.16), m(top)); armL.position.set(-0.33, 1.15, 0);
-  const armR = armL.clone(); armR.position.x = 0.33;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 20, 16), m(0xf1c27d)); head.position.y = 1.75;
-  const hairM = new THREE.Mesh(new THREE.SphereGeometry(0.25, 20, 16, 0, Math.PI * 2, 0, Math.PI / 2.2), m(hair));
-  hairM.position.y = 1.8;
-  g.add(legL, legR, body, armL, armR, head, hairM);
-  const label = textSprite(name || (gender === 'female' ? 'Her' : 'Him'));
-  label.position.y = 2.25;
-  g.add(label);
-  scene.add(g);
-  return g;
-}
-
-function makePartner(name, gender) {
-  if (!scene) return;
-  if (avatars.partner) scene.remove(avatars.partner);
-  avatars.partner = makeAvatar(gender, name);
-}
-
-function textSprite(text) {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
-  const x = c.getContext('2d');
-  x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(0, 0, 512, 128);
-  x.fillStyle = '#fff'; x.font = 'bold 52px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillText(text.slice(0, 16), 256, 64);
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
-  sp.scale.set(1.4, 0.35, 1);
-  return sp;
-}
+function showErr(msg) { $('err').textContent = msg; }
+function mesh(geo, m, x = 0, y = 0, z = 0) { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); return o; }
+function limb(rTop, rBot, len, m) { const o = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, len, 14), m); o.position.y = -len / 2; return o; }
 
 function emojiSprite(e, scale = 0.5) {
   const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -381,48 +183,508 @@ function emojiSprite(e, scale = 0.5) {
   s.scale.set(scale, scale, 1);
   return s;
 }
-
-// ---------- Effects ----------
-function burst(pos, emoji, n = 12) {
+function textSprite(text) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+  const x = c.getContext('2d');
+  x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(0, 0, 512, 128);
+  x.fillStyle = '#fff'; x.font = 'bold 50px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(text.slice(0, 16), 256, 64);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+  s.scale.set(1.3, 0.33, 1);
+  return s;
+}
+function burst(pos, emoji, n = 10) {
+  if (!scene) return;
   for (let i = 0; i < n; i++) {
-    const s = emojiSprite(emoji);
-    s.position.copy(pos).add(new THREE.Vector3((Math.random() - 0.5) * 1.5, (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 1.5));
+    const s = emojiSprite(emoji, 0.45);
+    s.position.copy(pos).add(new THREE.Vector3((Math.random() - .5) * 1.2, (Math.random() - .5) * .6, (Math.random() - .5) * 1.2));
     scene.add(s);
-    parts.push({ s, vy: 0.6 + Math.random() * 0.8, vx: (Math.random() - 0.5) * 0.6, life: 1.8 + Math.random() });
+    particles.push({ s, vy: .7 + Math.random() * .6, vx: (Math.random() - .5) * .5, life: 1.8 + Math.random() });
+  }
+}
+function inFront(d = 2) { return new THREE.Vector3(P.x - Math.sin(P.yaw) * d, 1.5, P.z - Math.cos(P.yaw) * d); }
+
+// ---------- Start screen ----------
+document.querySelectorAll('.charBtn').forEach(b => b.onclick = () => {
+  myGender = b.dataset.g;
+  document.querySelectorAll('.charBtn').forEach(x => x.classList.toggle('on', x === b));
+});
+
+$('enter').onclick = () => {
+  const n = $('name').value.trim();
+  if (!n) return showErr('Type your name first');
+  if (!myGender) return showErr('Pick Him or Her');
+  myName = n;
+  showErr('Connecting…');
+  connect();
+};
+
+$('alone').onclick = () => {
+  myName = $('name').value.trim() || 'Me';
+  if (!myGender) myGender = 'male';
+  startGame(false);
+};
+
+function connect() {
+  socket = io(SERVER_URL, { transports: ['websocket', 'polling'] });
+  socket.on('connect_error', () => showErr('Could not reach the server. Wait a minute and try again.'));
+  socket.on('partner-joined', p => { toast(p.name + ' is here 💗'); setPartner(p); });
+  socket.on('partner-left', () => { toast('Your partner left'); removePartner(); });
+  socket.on('state', s => { partnerState = s; });
+  socket.on('emote', onEmote);
+  socket.on('setup', d => { Object.assign(setup, d); applyAll(); saveLocal(); });
+  socket.on('setup-request', () => sendSetup(true));
+
+  socket.emit('join', { room: ROOM, code: ROOM_CODE, name: myName, gender: myGender }, res => {
+    if (!res || !res.ok) {
+      showErr(res ? res.error : 'Could not join');
+      socket.disconnect(); socket = null;
+      return;
+    }
+    const other = Object.entries(res.players).find(([id]) => id !== socket.id);
+    startGame(true);
+    if (other) setPartner(other[1]); else toast('Waiting for her to join…');
+    socket.emit('setup-request');
+  });
+}
+
+function startGame(online) {
+  $('start').classList.add('hidden');
+  $('hud').style.display = 'block';
+  if (isTouch) document.body.classList.add('touch');
+  startScene();
+  if (audio.src) audio.play().catch(() => {});
+  if (!online) toast('Walking alone. Save the museum file when ready.');
+}
+
+// ---------- Scene ----------
+function startScene() {
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xf3ece4);
+  scene.fog = new THREE.Fog(0xf3ece4, 30, 70);
+  camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 120);
+  camera.rotation.order = 'YXZ';
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  document.body.insertBefore(renderer.domElement, document.body.firstChild);
+
+  buildHall(); buildLights(); buildBenches(); buildPlinths(); buildDedication(); buildFrames();
+  me = buildHuman(myGender || 'male', myName || 'Me');
+  scene.add(me.root);
+  if (pendingPartner) { setPartner(pendingPartner); pendingPartner = null; }
+  loadLocal(); applyAll();
+  clock = new THREE.Clock();
+  started = true;
+  bindCanvas();
+  loop();
+}
+
+function buildHall() {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const x = c.getContext('2d');
+  for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#c9965f' : '#b98151'; x.fillRect(i * 32, 0, 32, 256); }
+  x.strokeStyle = 'rgba(80,40,20,.25)';
+  for (let i = 0; i < 8; i++) { x.beginPath(); x.moveTo(i * 32, 0); x.lineTo(i * 32, 256); x.stroke(); }
+  const floorTex = new THREE.CanvasTexture(c);
+  floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
+  floorTex.repeat.set(6, 9);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 44), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.55 }));
+  floor.rotation.x = -Math.PI / 2; scene.add(floor);
+
+  const wall = new THREE.MeshStandardMaterial({ color: 0xf7f4ef, roughness: 0.95, side: THREE.DoubleSide });
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(24, 44), wall);
+  ceil.rotation.x = Math.PI / 2; ceil.position.y = 5.2; scene.add(ceil);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(24, 5.2), wall); back.position.set(0, 2.6, -22); scene.add(back);
+  const front = new THREE.Mesh(new THREE.PlaneGeometry(24, 5.2), wall); front.position.set(0, 2.6, 22); front.rotation.y = Math.PI; scene.add(front);
+  const left = new THREE.Mesh(new THREE.PlaneGeometry(44, 5.2), wall); left.position.set(-12, 2.6, 0); left.rotation.y = Math.PI / 2; scene.add(left);
+  const right = new THREE.Mesh(new THREE.PlaneGeometry(44, 5.2), wall); right.position.set(12, 2.6, 0); right.rotation.y = -Math.PI / 2; scene.add(right);
+}
+
+function buildLights() {
+  scene.add(new THREE.HemisphereLight(0xfff6ec, 0xa67c52, 0.9));
+  scene.add(new THREE.AmbientLight(0xffffff, 0.25));
+  for (const [x, z] of [[-6, -16], [6, -16], [-6, -4], [6, -4], [-6, 8], [6, 8]]) {
+    const l = new THREE.PointLight(0xffe2b8, 0.7, 22, 1.2);
+    l.position.set(x, 4.8, z); scene.add(l);
   }
 }
 
-function bubble(pos, emoji) {
-  const s = emojiSprite(emoji, 0.8);
-  s.position.copy(pos);
-  scene.add(s);
-  parts.push({ s, vy: 0.25, vx: 0, life: 2.2 });
-}
-
-function inFront() {
-  return new THREE.Vector3(player.x - Math.sin(player.yaw) * 2, 1.5, player.z - Math.cos(player.yaw) * 2);
-}
-
-function celebrate() { burst(inFront(), '💖', 30); }
-
-// ---------- Emotes & question ----------
-function emote(k, extra = {}) {
-  const found = Object.values(EMOTES).find(x => x.k === k);
-  const em = found ? found.e : (k === 'yes' ? '💖' : '❓');
-  if (k !== 'question') bubble(inFront(), em);
-  if (k === 'kiss' || k === 'ring') burst(inFront(), '💖', 10);
-  if (socket && socket.connected) socket.emit('emote', { key: k, ...extra });
-}
-
-function onEmote(d) {
-  if (d.key === 'question') { openQuestion(d.text); return; }
-  if (d.key === 'yes') { celebrate(); toast(CONFIG.afterYes); return; }
-  const found = Object.values(EMOTES).find(x => x.k === d.key);
-  if (avatars.partner) {
-    const p = avatars.partner.position.clone(); p.y += 2.5;
-    bubble(p, found ? found.e : '✨');
-    if (d.key === 'kiss' || d.key === 'ring') burst(p, '💖', 10);
+function buildBenches() {
+  const wood = new THREE.MeshStandardMaterial({ color: 0x7a4a24, roughness: 0.7 });
+  for (const b of BENCHES) {
+    const g = new THREE.Group();
+    g.add(mesh(new THREE.BoxGeometry(3, 0.12, 0.6), wood, 0, 0.45, 0));
+    g.add(mesh(new THREE.BoxGeometry(3, 0.6, 0.08), wood, 0, 0.8, -0.28));
+    for (const lx of [-1.3, 1.3]) for (const lz of [-0.2, 0.2]) g.add(mesh(new THREE.BoxGeometry(0.1, 0.45, 0.1), wood, lx, 0.22, lz));
+    g.position.set(b.x, 0, b.z); g.rotation.y = b.ry;
+    scene.add(g);
   }
+}
+
+function buildPlinths() {
+  const white = new THREE.MeshStandardMaterial({ color: 0xf0ebe3, roughness: 0.5 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.6, roughness: 0.3 });
+  for (const x of [-7, 7]) {
+    scene.add(mesh(new THREE.CylinderGeometry(0.6, 0.6, 1, 32), white, x, 0.5, -10));
+    scene.add(mesh(new THREE.SphereGeometry(0.42, 32, 24), gold, x, 1.5, -10));
+  }
+}
+
+let dedMesh;
+function buildDedication() {
+  const frameBack = mesh(new THREE.BoxGeometry(3.2, 1.9, 0.08), new THREE.MeshStandardMaterial({ color: 0x5a3a1f }), 0, 2.2, 12.05);
+  scene.add(frameBack);
+  dedMesh = new THREE.Mesh(new THREE.PlaneGeometry(3, 1.7), new THREE.MeshBasicMaterial({ transparent: true }));
+  dedMesh.position.set(0, 2.2, 12.1);
+  scene.add(dedMesh);
+}
+
+function drawDedication() {
+  if (!dedMesh) return;
+  const c = document.createElement('canvas'); c.width = 900; c.height = 510;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fbf6ee'; x.fillRect(0, 0, 900, 510);
+  x.strokeStyle = '#c9a46a'; x.lineWidth = 8; x.strokeRect(20, 20, 860, 470);
+  x.fillStyle = '#b07a3b'; x.font = 'bold 34px Georgia, serif'; x.textAlign = 'center';
+  x.fillText('A PERMANENT COLLECTION', 450, 95);
+  x.fillStyle = '#3a2a20'; x.font = 'italic 44px Georgia, serif';
+  wrapText(x, setup.dedication || CONFIG.dedication, 450, 200, 780, 62);
+  dedMesh.material.map = new THREE.CanvasTexture(c);
+  dedMesh.material.needsUpdate = true;
+}
+function wrapText(x, text, cx, y, maxW, lh) {
+  let line = '';
+  for (const w of text.split(' ')) {
+    const t = line + w + ' ';
+    if (x.measureText(t).width > maxW && line) { x.fillText(line.trim(), cx, y); line = w + ' '; y += lh; }
+    else line = t;
+  }
+  x.fillText(line.trim(), cx, y);
+}
+
+function buildFrames() {
+  SPOTS.forEach((s, i) => {
+    const g = new THREE.Group();
+    g.add(mesh(new THREE.BoxGeometry(2.1, 1.6, 0.08), new THREE.MeshStandardMaterial({ color: 0x5a3a1f, roughness: 0.5 })));
+    const photo = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.4), new THREE.MeshStandardMaterial({ color: 0xeee8df, roughness: 0.9 }));
+    photo.position.z = 0.05; photo.userData.frame = i; g.add(photo);
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.22), new THREE.MeshBasicMaterial({ transparent: true }));
+    plate.position.set(0, -1.02, 0.06); g.add(plate);
+    g.position.set(s.x, s.y, s.z); g.rotation.y = s.ry;
+    scene.add(g);
+    frames.push({ group: g, photo, plate, fav: false });
+    drawPlate(frames[i], '');
+  });
+}
+
+function drawPlate(f, text) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 64;
+  const x = c.getContext('2d');
+  x.fillStyle = '#2b1b12'; x.fillRect(0, 0, 512, 64);
+  if (text) {
+    x.fillStyle = '#fff8ef'; x.font = '28px Georgia, serif';
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(text.slice(0, 36), 256, 34);
+  }
+  f.plate.material.map = new THREE.CanvasTexture(c);
+  f.plate.material.needsUpdate = true;
+}
+
+// ---------- Photos ----------
+function applyFrame(i) {
+  if (!scene) return;
+  const f = frames[i], d = setup.frames[i];
+  if (!d) {
+    f.photo.material.map = null;
+    f.photo.material.color.set(0xeee8df);
+    f.photo.material.needsUpdate = true;
+    f.photo.scale.set(1, 1, 1);
+    drawPlate(f, ''); f.fav = false;
+    return;
+  }
+  new THREE.TextureLoader().load(d.src, tex => {
+    f.photo.material.map = tex;
+    f.photo.material.color.set(0xffffff);
+    f.photo.material.needsUpdate = true;
+    const a = tex.image.width / tex.image.height, maxW = 1.9, maxH = 1.4;
+    let w = maxW, h = maxH;
+    if (a > maxW / maxH) h = maxW / a; else w = maxH * a;
+    f.photo.scale.set(w / maxW, h / maxH, 1);
+  });
+  drawPlate(f, d.caption || '');
+  f.fav = !!d.fav;
+}
+
+function applyAll() {
+  if (!scene) return;
+  frames.forEach((_, i) => applyFrame(i));
+  drawDedication();
+  if (setup.song && setup.song !== lastSong) {
+    lastSong = setup.song;
+    audio.src = setup.song;
+    if (started) audio.play().catch(() => {});
+  }
+  updateCount();
+}
+
+function updateCount() { $('count').textContent = setup.frames.filter(Boolean).length; }
+
+function normalizeSetup() {
+  setup.frames = setup.frames || [];
+  for (let i = 0; i < SPOTS.length; i++) if (setup.frames[i] === undefined) setup.frames[i] = null;
+  if (!setup.dedication) setup.dedication = CONFIG.dedication;
+  if (!setup.question) setup.question = CONFIG.question;
+}
+
+function sendSetup(immediate) {
+  if (!socket || !socket.connected) return;
+  clearTimeout(sendTimer);
+  const go = () => socket.emit('setup', setup);
+  if (immediate) go(); else sendTimer = setTimeout(go, 300);
+}
+
+function saveLocal() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(setup)); }
+  catch (e) { toast('Browser storage is full. Use Save museum file.'); }
+}
+
+function loadLocal() {
+  if (PRELOAD_DATA) Object.assign(setup, PRELOAD_DATA);
+  else {
+    try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (d) Object.assign(setup, d); } catch (e) {}
+  }
+  normalizeSetup();
+  if ($('ded')) $('ded').value = setup.dedication;
+  if ($('q')) $('q').value = setup.question;
+  updateCount();
+}
+
+function hangAt(e) {
+  const ndc = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  const ray = new THREE.Raycaster();
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(frames.map(f => f.photo))[0];
+  if (!hit) return;
+  const i = hit.object.userData.frame;
+  if (selectedSrc) {
+    setup.frames[i] = { src: selectedSrc, caption: $('cap').value.trim(), fav: $('fav').checked };
+    applyFrame(i); saveLocal(); sendSetup(); updateCount();
+    $('selInfo').textContent = 'Hung in frame ' + (i + 1) + '. Pick another photo to keep going.';
+  } else {
+    selectedFrame = i;
+    const d = setup.frames[i];
+    $('cap').value = d ? d.caption || '' : '';
+    $('fav').checked = d ? !!d.fav : false;
+    $('selInfo').textContent = 'Editing frame ' + (i + 1) + '. Pick a photo to replace it, or clear it.';
+  }
+}
+
+// ---------- Avatars (jointed, with face and hair) ----------
+function faceTexture(gender) {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const x = c.getContext('2d');
+  const fem = gender === 'female';
+  x.fillStyle = fem ? '#f3c7a1' : '#e8b58c'; x.fillRect(0, 0, 256, 256);
+  for (const ex of [88, 168]) {
+    x.fillStyle = '#fff'; x.beginPath(); x.ellipse(ex, 118, 22, 13, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = fem ? '#5a3a22' : '#2b1d12'; x.beginPath(); x.arc(ex + 2, 118, 10, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#111'; x.beginPath(); x.arc(ex + 2, 118, 5, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(ex + 5, 114, 2.5, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#2a1a10'; x.lineWidth = 5; x.beginPath(); x.ellipse(ex, 118, 22, 13, 0, Math.PI * 1.05, Math.PI * 1.95); x.stroke();
+    x.lineWidth = 8; x.beginPath(); x.moveTo(ex - 24, 88); x.quadraticCurveTo(ex, 78, ex + 24, 88); x.stroke();
+  }
+  x.strokeStyle = 'rgba(120,70,40,.6)'; x.lineWidth = 4; x.beginPath(); x.moveTo(128, 128); x.quadraticCurveTo(122, 150, 132, 154); x.stroke();
+  x.fillStyle = fem ? '#c94d6b' : '#a8544e';
+  x.beginPath(); x.moveTo(98, 176); x.quadraticCurveTo(128, 198, 158, 176); x.quadraticCurveTo(128, 186, 98, 176); x.fill();
+  x.fillStyle = 'rgba(255,120,140,.25)';
+  x.beginPath(); x.arc(70, 150, 16, 0, 7); x.fill(); x.beginPath(); x.arc(186, 150, 16, 0, 7); x.fill();
+  return new THREE.CanvasTexture(c);
+}
+
+function buildHuman(gender, name) {
+  const fem = gender === 'female';
+  const skin = new THREE.MeshStandardMaterial({ color: fem ? 0xf3c7a1 : 0xe8b58c, roughness: 0.6 });
+  const top = new THREE.MeshStandardMaterial({ color: fem ? 0xf48fb1 : 0x2f6fd0, roughness: 0.8 });
+  const pants = new THREE.MeshStandardMaterial({ color: fem ? 0x2c2a3d : 0x25283a, roughness: 0.8 });
+  const shoe = new THREE.MeshStandardMaterial({ color: 0x1d1d1d, roughness: 0.4 });
+  const hairM = new THREE.MeshStandardMaterial({ color: fem ? 0x7a3424 : 0x1c1714, roughness: 0.9 });
+  const green = new THREE.MeshStandardMaterial({ color: 0x2e7d32 });
+  const red = new THREE.MeshStandardMaterial({ color: 0xc1122b, roughness: 0.5 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.7, roughness: 0.3 });
+
+  const root = new THREE.Group();
+  const hips = new THREE.Group(); hips.position.y = 0.95; root.add(hips);
+  hips.add(mesh(new THREE.BoxGeometry(0.36, 0.16, 0.22), pants, 0, -0.04, 0));
+
+  const legs = side => {
+    const thigh = new THREE.Group(); thigh.position.set(side * 0.12, 0, 0);
+    thigh.add(limb(0.1, 0.09, 0.45, pants));
+    const knee = new THREE.Group(); knee.position.y = -0.45;
+    knee.add(limb(0.09, 0.075, 0.42, pants));
+    knee.add(mesh(new THREE.BoxGeometry(0.13, 0.08, 0.26), shoe, 0, -0.46, 0.05));
+    thigh.add(knee); hips.add(thigh);
+    return { thigh, knee };
+  };
+  const L = legs(-1), R = legs(1);
+
+  const spine = new THREE.Group(); spine.position.y = 0.05; hips.add(spine);
+  spine.add(mesh(new THREE.BoxGeometry(fem ? 0.4 : 0.44, 0.6, 0.24), top, 0, 0.3, 0));
+  const head = new THREE.Group(); head.position.y = 0.66; spine.add(head);
+  head.add(mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.1, 12), skin, 0, -0.04, 0));
+  head.add(mesh(new THREE.SphereGeometry(0.17, 24, 18), skin, 0, 0.17, 0));
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.26),
+    new THREE.MeshStandardMaterial({ map: faceTexture(gender), transparent: true }));
+  face.position.set(0, 0.17, 0.168); head.add(face);
+  if (fem) {
+    head.add(mesh(new THREE.SphereGeometry(0.186, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.55), hairM, 0, 0.18, -0.01));
+    head.add(mesh(new THREE.BoxGeometry(0.34, 0.5, 0.14), hairM, 0, 0.0, -0.1));
+    for (const s of [-1, 1]) head.add(mesh(new THREE.BoxGeometry(0.06, 0.3, 0.1), hairM, s * 0.18, 0.02, 0.02));
+  } else {
+    head.add(mesh(new THREE.SphereGeometry(0.183, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), hairM, 0, 0.18, -0.01));
+  }
+
+  const arm = side => {
+    const sh = new THREE.Group(); sh.position.set(side * 0.27, 0.5, 0); spine.add(sh);
+    sh.add(limb(0.06, 0.055, 0.3, top));
+    const el = new THREE.Group(); el.position.y = -0.3; sh.add(el);
+    el.add(limb(0.05, 0.045, 0.28, skin));
+    const hand = mesh(new THREE.SphereGeometry(0.05, 12, 10), skin, 0, -0.31, 0);
+    el.add(hand);
+    return { sh, el, hand };
+  };
+  const AL = arm(-1), AR = arm(1);
+
+  // Rose and ring box, held in the right hand
+  const rose = new THREE.Group();
+  rose.add(mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.4, 6), green, 0, -0.18, 0));
+  for (let i = 0; i < 5; i++) {
+    const a = i / 5 * Math.PI * 2;
+    rose.add(mesh(new THREE.SphereGeometry(0.035, 10, 8), red, Math.cos(a) * 0.022, 0.03, Math.sin(a) * 0.022));
+  }
+  rose.add(mesh(new THREE.SphereGeometry(0.045, 12, 10), red, 0, 0.04, 0));
+  rose.position.set(0, 0, 0.06);
+  rose.visible = false;
+  AR.hand.add(rose);
+
+  const box = new THREE.Group();
+  box.add(mesh(new THREE.BoxGeometry(0.12, 0.06, 0.1), red, 0, 0, 0));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.008, 8, 16), gold);
+  ring.position.set(0, 0.05, 0); ring.rotation.x = Math.PI / 2; box.add(ring);
+  box.position.set(0, 0, 0.07);
+  box.visible = false;
+  AR.hand.add(box);
+
+  const tag = textSprite(name || (fem ? 'Her' : 'Him'));
+  tag.position.y = 2.2;
+  root.add(tag);
+
+  return {
+    root, hips, spine, head, fem,
+    thighL: L.thigh, kneeL: L.knee, thighR: R.thigh, kneeR: R.knee,
+    shL: AL.sh, elL: AL.el, shR: AR.sh, elR: AR.el,
+    rose, box, cur: null
+  };
+}
+
+function poseFor(a, t, ph) {
+  const T = { y: 0.95, hL: 0, kL: 0, hR: 0, kR: 0, sp: 0, hd: 0, aL: 0.08, eL: 0.2, aR: 0.08, eR: 0.2 };
+  const b = Math.sin(t * 2) * 0.025;
+  T.sp = b; T.aL += b; T.aR -= b;
+  if (a === 'walk') {
+    const s = Math.sin(ph);
+    T.y = 0.95 + Math.abs(s) * 0.035;
+    T.hL = s * 0.55; T.hR = -s * 0.55;
+    T.kL = Math.max(0, -s) * 0.9 + 0.05; T.kR = Math.max(0, s) * 0.9 + 0.05;
+    T.aL = -s * 0.5; T.aR = s * 0.5; T.eL = 0.35; T.eR = 0.35;
+  } else if (a === 'sit') {
+    T.y = 0.55; T.hL = T.hR = -1.45; T.kL = T.kR = 1.5; T.sp = 0.05;
+    T.aL = T.aR = 0.3; T.eL = T.eR = 0.9;
+  } else if (a === 'kneel') {
+    T.y = 0.55; T.hL = -1.35; T.kL = 1.3; T.hR = 0; T.kR = 1.55; T.sp = 0.25; T.hd = 0.1;
+    T.aR = -1.2; T.eR = -0.3; T.aL = -0.4; T.eL = 0.8;
+  } else if (a === 'wave') {
+    T.aR = -2.5; T.eR = -0.8 + Math.sin(t * 8) * 0.4; T.aL = 0.1;
+  } else if (a === 'hold') {
+    T.aR = -1.2; T.eR = -0.9; T.aL = 0.1; T.sp = 0.05;
+  } else if (a === 'hug') {
+    T.aL = -1.0; T.eL = -1.2; T.aR = -1.0; T.eR = -1.2; T.sp = 0.15;
+  } else if (a === 'dance') {
+    const s = Math.sin(t * 6);
+    T.y = 0.95 + Math.abs(s) * 0.07; T.sp = s * 0.1;
+    T.aL = -1.6 + s * 0.6; T.aR = -1.6 - s * 0.6; T.eL = 0.4; T.eR = 0.4;
+  } else if (a === 'laugh') {
+    T.hd = -0.2 + Math.sin(t * 10) * 0.08; T.sp = 0.1;
+    T.aL = 0.9; T.eL = 1.6; T.aR = 0.9; T.eR = 1.6;
+  } else if (a === 'kiss') {
+    T.aR = -2.2; T.eR = -1.6; T.hd = 0.12; T.sp = 0.1;
+  }
+  return T;
+}
+
+function targetFor(sitting, emote, moving, t, ph) {
+  if (emote === 'rose' || emote === 'ring') return poseFor('kneel', t, ph);
+  const T = poseFor(sitting ? 'sit' : (moving ? 'walk' : 'idle'), t, ph);
+  if (emote) {
+    const E = poseFor(emote, t, ph);
+    for (const k of ['aL', 'eL', 'aR', 'eR', 'hd', 'sp']) T[k] = E[k];
+    if (emote === 'dance' && !sitting) T.y = E.y;
+  }
+  return T;
+}
+
+function applyPose(av, T, dt) {
+  if (!av.cur) av.cur = Object.assign({}, T);
+  const k = 1 - Math.exp(-dt * 12);
+  for (const key in T) av.cur[key] += (T[key] - av.cur[key]) * k;
+  const c = av.cur;
+  av.hips.position.y = c.y;
+  av.thighL.rotation.x = c.hL; av.kneeL.rotation.x = c.kL;
+  av.thighR.rotation.x = c.hR; av.kneeR.rotation.x = c.kR;
+  av.spine.rotation.x = c.sp; av.head.rotation.x = c.hd;
+  av.shL.rotation.x = c.aL; av.elL.rotation.x = c.eL;
+  av.shR.rotation.x = c.aR; av.elR.rotation.x = c.eR;
+}
+
+function setPartner(p) {
+  if (!scene) { pendingPartner = p; return; }
+  removePartner();
+  partner = buildHuman(p.gender, p.name);
+  scene.add(partner.root);
+}
+function removePartner() {
+  if (partner && scene) scene.remove(partner.root);
+  partner = null; partnerState = null;
+}
+
+// ---------- Emotes, sitting, question ----------
+function doEmote(name) {
+  if (!started) return;
+  if ((name === 'rose' || name === 'ring') && P.sit) return toast('Stand up first');
+  P.emote = name;
+  P.emoteEnd = now() + EMOTE_TIME[name];
+  if (name === 'kiss') burst(inFront(1.5), '💖', 8);
+  if (name === 'rose') toast('🌹 For you');
+  if (name === 'ring') toast('💍 Will you marry me?');
+}
+
+function toggleSit() {
+  if (!started) return;
+  if (P.sit) {
+    P.sit = false;
+    P.x -= Math.sin(P.yaw) * 0.8;
+    P.z -= Math.cos(P.yaw) * 0.8;
+    P.emote = null;
+    return;
+  }
+  const b = BENCHES.find(b => Math.hypot(b.x - P.x, b.z - P.z) < 2.6);
+  if (!b) return toast('Walk up to a bench, then press F');
+  const off = myGender === 'female' ? -0.8 : 0.8;
+  P.x = b.x + Math.cos(b.ry) * off;
+  P.z = b.z - Math.sin(b.ry) * off;
+  P.yaw = b.ry + Math.PI;
+  P.sit = true;
+  P.emote = null;
 }
 
 function openQuestion(text) {
@@ -433,8 +695,11 @@ function openQuestion(text) {
   $('qNo').style.display = '';
   $('qModal').style.display = 'flex';
 }
-
-$('qYes').onclick = () => { $('qModal').style.display = 'none'; celebrate(); emote('yes'); };
+$('qYes').onclick = () => {
+  $('qModal').style.display = 'none';
+  celebrate();
+  if (socket && socket.connected) socket.emit('emote', { key: 'yes' });
+};
 $('qNo').onclick = () => {
   noCount++;
   const L = CONFIG.noLines;
@@ -442,77 +707,115 @@ $('qNo').onclick = () => {
   if (noCount <= L.length) $('qHint').textContent = L[noCount - 1];
   if (noCount > L.length) $('qNo').style.display = 'none';
 };
-
-// ---------- Sitting ----------
-function toggleSit() {
-  if (player.sit) {
-    player.sit = false;
-    player.x -= Math.sin(player.yaw) * 0.8;
-    player.z -= Math.cos(player.yaw) * 0.8;
-    return;
-  }
-  const b = benches.find(b => Math.hypot(b.x - player.x, b.z - player.z) < 2.8);
-  if (!b) { toast('Walk up to a bench and press F'); return; }
-  const off = myGender === 'female' ? -0.8 : 0.8;
-  player.x = b.x + Math.cos(b.ry) * off;
-  player.z = b.z - Math.sin(b.ry) * off;
-  player.seatRy = b.ry;
-  player.sit = true;
+function celebrate() {
+  if (!scene) return;
+  burst(inFront(2), '💖', 30);
 }
+function onEmote(d) {
+  if (d.key === 'question') openQuestion(d.text || setup.question);
+  if (d.key === 'yes') { celebrate(); toast(CONFIG.yesLine); }
+}
+$('askBtn').onclick = () => {
+  if (!setup.question) return toast('Type a question first');
+  if (!socket || !socket.connected) return toast('Ask works when you are both connected');
+  socket.emit('emote', { key: 'question', text: setup.question });
+  toast('Asked 💗');
+};
 
 // ---------- Controls ----------
-addEventListener('keydown', e => {
-  if (!started || ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
-  keys[e.code] = true;
-  if (e.code === 'KeyP') togglePanel();
-  if (e.code === 'KeyF') toggleSit();
-  if (e.code === 'KeyM') { audio.paused ? audio.play().catch(() => {}) : audio.pause(); }
-  if (EMOTES[e.key]) emote(EMOTES[e.key].k);
+const bindKeys = () => {
+  addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('input,textarea')) return;
+    keys[e.code] = true;
+    if (!started) return;
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+    const k = e.key.toLowerCase();
+    if (EMOTE_KEYS[k]) doEmote(EMOTE_KEYS[k]);
+    if (k === 'f') toggleSit();
+    if (k === 'p') togglePanel();
+    if (k === 'v') toggleView();
+    if (k === 'm') { audio.paused ? audio.play().catch(() => {}) : audio.pause(); }
+  });
+  addEventListener('keyup', e => { keys[e.code] = false; });
+};
+bindKeys();
+
+function toggleView() {
+  thirdPerson = !thirdPerson;
+  if (me) me.root.visible = thirdPerson;
+  toast(thirdPerson ? 'Third-person view' : 'First-person view');
+}
+
+function togglePanel() {
+  panelOpen = !panelOpen;
+  $('panel').style.display = panelOpen ? 'block' : 'none';
+  if (panelOpen && document.pointerLockElement) document.exitPointerLock();
+}
+
+$('viewBtn').onclick = toggleView;
+$('sitBtn').onclick = toggleSit;
+$('photoBtn').onclick = togglePanel;
+document.querySelectorAll('[data-emote]').forEach(b => b.onclick = () => doEmote(b.dataset.emote));
+
+// Joystick (touch)
+const stick = $('stick'), knob = $('knob');
+let stickId = null, scx = 0, scy = 0;
+function moveStick(e) {
+  let dx = e.clientX - scx, dy = e.clientY - scy;
+  const max = 45, d = Math.hypot(dx, dy);
+  if (d > max) { dx *= max / d; dy *= max / d; }
+  stickX = dx / max; stickY = dy / max;
+  knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+}
+stick.addEventListener('pointerdown', e => {
+  stickId = e.pointerId; stick.setPointerCapture(e.pointerId);
+  const r = stick.getBoundingClientRect();
+  scx = r.left + r.width / 2; scy = r.top + r.height / 2;
+  moveStick(e); e.preventDefault();
 });
-addEventListener('keyup', e => { keys[e.code] = false; });
+stick.addEventListener('pointermove', e => { if (e.pointerId === stickId) moveStick(e); });
+const endStick = e => {
+  if (e.pointerId !== stickId) return;
+  stickId = null; stickX = 0; stickY = 0;
+  knob.style.transform = 'translate(-50%,-50%)';
+};
+stick.addEventListener('pointerup', endStick);
+stick.addEventListener('pointercancel', endStick);
 
 addEventListener('mousemove', e => {
-  if (document.pointerLockElement === renderer?.domElement) {
-    player.yaw -= e.movementX * 0.002;
-    player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - e.movementY * 0.002));
+  if (document.pointerLockElement && started) {
+    P.yaw -= e.movementX * 0.002;
+    P.pitch = clamp(P.pitch - e.movementY * 0.002, -1.2, 1.2);
   }
 });
-
 addEventListener('resize', () => {
   if (!renderer) return;
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 });
 
-const raycaster = new THREE.Raycaster();
-document.addEventListener('click', e => {
-  if (!started || e.target.closest('#panel, #join, #qModal')) return;
-  if (!panelOpen) { renderer.domElement.requestPointerLock(); return; }
-  const ndc = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-  raycaster.setFromCamera(ndc, camera);
-  const hit = raycaster.intersectObjects(frames.map(f => f.photo))[0];
-  if (!hit) return;
-  const i = hit.object.userData.frame;
-  if (selectedSrc) {
-    setup.frames[i] = { src: selectedSrc, caption: $('cap').value.trim(), fav: $('fav').checked };
-    applyFrame(i); saveLocal(); sendSetup();
-    $('selInfo').textContent = 'Hung in frame ' + (i + 1) + '. Pick another photo to keep going.';
-  } else {
-    selectedFrame = i;
-    const d = setup.frames[i];
-    $('cap').value = d ? d.caption || '' : '';
-    $('fav').checked = d ? !!d.fav : false;
-    $('selInfo').textContent = 'Editing frame ' + (i + 1) + '. Pick a photo to replace it, or clear it.';
-  }
-});
-
-// ---------- Panel ----------
-function togglePanel() {
-  panelOpen = !panelOpen;
-  $('panel').style.display = panelOpen ? 'block' : 'none';
-  if (panelOpen) document.exitPointerLock();
+function bindCanvas() {
+  const cv = renderer.domElement;
+  let lookId = null, lx = 0, ly = 0;
+  cv.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch' && !panelOpen) { lookId = e.pointerId; lx = e.clientX; ly = e.clientY; }
+  });
+  cv.addEventListener('pointermove', e => {
+    if (e.pointerId !== lookId) return;
+    P.yaw -= (e.clientX - lx) * 0.005;
+    P.pitch = clamp(P.pitch - (e.clientY - ly) * 0.004, -1.2, 1.2);
+    lx = e.clientX; ly = e.clientY;
+  });
+  const endLook = e => { if (e.pointerId === lookId) lookId = null; };
+  cv.addEventListener('pointerup', endLook);
+  cv.addEventListener('pointercancel', endLook);
+  cv.addEventListener('click', e => {
+    if (panelOpen) return hangAt(e);
+    if (!isTouch) cv.requestPointerLock();
+  });
 }
 
+// ---------- Panel: photos, text, song, save ----------
 function shrink(file) {
   return new Promise(res => {
     const r = new FileReader();
@@ -552,12 +855,21 @@ $('files').onchange = async e => {
     library.push(await shrink(f));
   }
   renderThumbs();
+  toast(library.length + ' photos in your tray');
+};
+
+$('auto').onclick = () => {
+  if (!library.length) return toast('Add photos first');
+  if (setup.frames.some(Boolean) && !confirm('Replace all hung photos with the tray order?')) return;
+  setup.frames = SPOTS.map((_, i) => library[i] ? { src: library[i], caption: '', fav: false } : null);
+  applyAll(); saveLocal(); sendSetup(true);
+  toast('Hung in order. Centrepiece is in the middle of the back wall.');
 };
 
 $('clearBtn').onclick = () => {
-  if (selectedFrame === null) { toast('Click a frame first'); return; }
+  if (selectedFrame === null) return toast('Click a frame first');
   setup.frames[selectedFrame] = null;
-  applyFrame(selectedFrame); saveLocal(); sendSetup();
+  applyFrame(selectedFrame); saveLocal(); sendSetup(); updateCount();
   toast('Frame cleared');
 };
 
@@ -567,105 +879,159 @@ $('cap').oninput = () => {
     applyFrame(selectedFrame); saveLocal(); sendSetup();
   }
 };
+$('fav').onchange = () => {
+  if (selectedFrame !== null && setup.frames[selectedFrame]) {
+    setup.frames[selectedFrame].fav = $('fav').checked;
+    applyFrame(selectedFrame); saveLocal(); sendSetup();
+  }
+};
 
 $('ded').oninput = () => { setup.dedication = $('ded').value; drawDedication(); saveLocal(); sendSetup(); };
 $('q').oninput = () => { setup.question = $('q').value; saveLocal(); sendSetup(); };
-$('q').value = setup.question || '';
-$('ded').value = setup.dedication || '';
-$('askBtn').onclick = () => {
-  if (!setup.question) { toast('Type a question first'); return; }
-  asked = true;
-  emote('question', { text: setup.question });
-};
 
-$('song').onchange = async e => {
+$('song').onchange = e => {
   const f = e.target.files[0];
   if (!f) return;
-  if (f.size > 6 * 1024 * 1024) { toast('Song is over 6 MB. Try a shorter file.'); return; }
+  if (f.size > 6 * 1024 * 1024) return toast('Song is over 6 MB. Try a shorter file.');
   const r = new FileReader();
-  r.onload = () => {
-    setup.song = r.result; lastSong = setup.song;
-    audio.src = setup.song; audio.play().catch(() => {});
-    saveLocal(); sendSetup();
-  };
+  r.onload = () => { setup.song = r.result; applyAll(); saveLocal(); sendSetup(true); };
   r.readAsDataURL(f);
 };
 
-// ---------- Movement, sync, loop ----------
-function toast(t) {
-  const el = $('toast');
-  el.textContent = t; el.style.opacity = 1;
-  clearTimeout(toast.t);
-  toast.t = setTimeout(() => el.style.opacity = 0, 3000);
-}
+$('exportBtn').onclick = () => {
+  const clone = document.documentElement.cloneNode(true);
+  const cv = clone.querySelector('canvas'); if (cv) cv.remove();
+  const old = clone.querySelector('#preload'); if (old) old.remove();
+  const s = document.createElement('script');
+  s.id = 'preload';
+  s.textContent = 'window.PRELOAD=' + JSON.stringify(setup).replace(/<\/script/gi, '<\\/script') + ';';
+  clone.querySelector('head').prepend(s);
+  const html = '<!DOCTYPE html>\n' + clone.outerHTML;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+  a.download = 'our-museum.html';
+  a.click();
+  toast('Museum file downloaded 💗');
+};
 
+// ---------- Movement, camera, sync ----------
 function update(dt) {
-  if (!player.sit) {
-    const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
-    const rx = Math.cos(player.yaw), rz = -Math.sin(player.yaw);
-    let mx = 0, mz = 0;
-    if (keys.KeyW || keys.ArrowUp) { mx += fx; mz += fz; }
-    if (keys.KeyS || keys.ArrowDown) { mx -= fx; mz -= fz; }
-    if (keys.KeyD || keys.ArrowRight) { mx += rx; mz += rz; }
-    if (keys.KeyA || keys.ArrowLeft) { mx -= rx; mz -= rz; }
-    const len = Math.hypot(mx, mz);
-    if (len > 0) { player.x += mx / len * 3.2 * dt; player.z += mz / len * 3.2 * dt; }
-    player.x = Math.max(-9.3, Math.min(9.3, player.x));
-    player.z = Math.max(-12.3, Math.min(12.3, player.z));
-  }
-  camera.position.set(player.x, player.sit ? 1.15 : 1.65, player.z);
-  camera.rotation.set(player.pitch, player.yaw, 0);
+  const t = now();
 
-  // Hearts when walking near a favourite photo
-  heartTimer -= dt;
-  if (heartTimer <= 0) {
+  let moving = false;
+  if (!P.sit) {
+    const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
+    const rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
+    let f = 0, s = 0;
+    if (keys.KeyW || keys.ArrowUp) f += 1;
+    if (keys.KeyS || keys.ArrowDown) f -= 1;
+    if (keys.KeyD || keys.ArrowRight) s += 1;
+    if (keys.KeyA || keys.ArrowLeft) s -= 1;
+    f += -stickY; s += stickX;
+    const mag = Math.min(1, Math.hypot(f, s));
+    let mx = fx * f + rx * s, mz = fz * f + rz * s;
+    const nl = Math.hypot(mx, mz);
+    if (mag > 0.05 && nl > 0.001) {
+      mx /= nl; mz /= nl;
+      P.x += mx * 3.2 * mag * dt;
+      P.z += mz * 3.2 * mag * dt;
+      moving = true;
+    }
+    P.x = clamp(P.x, -10.8, 10.8);
+    P.z = clamp(P.z, -20.8, 20.8);
+  }
+  if (moving) { P.emote = null; P.phase += dt * 7; }
+  P.moving = moving;
+
+  const emoteOn = P.emote && t < P.emoteEnd ? P.emote : null;
+  if (!emoteOn) P.emote = null;
+
+  if (me) {
+    me.root.position.set(P.x, 0, P.z);
+    me.root.rotation.y = P.yaw + Math.PI;
+    applyPose(me, targetFor(P.sit, emoteOn, moving, t, P.phase), dt);
+    me.rose.visible = emoteOn === 'rose';
+    me.box.visible = emoteOn === 'ring';
+  }
+
+  if (partner && partnerState) {
+    const ps = partnerState, k = Math.min(1, dt * 8);
+    partner.root.position.x += (ps.x - partner.root.position.x) * k;
+    partner.root.position.z += (ps.z - partner.root.position.z) * k;
+    partner.root.rotation.y = ps.ry;
+    if (ps.moving) partnerPhase += dt * 7;
+    const pe = ps.emote || null;
+    if (pe && pe !== partnerLastEmote && (pe === 'rose' || pe === 'ring' || pe === 'kiss')) {
+      const p = partner.root.position.clone(); p.y = 1.7;
+      burst(p, pe === 'rose' ? '🌹' : '💖', 14);
+    }
+    partnerLastEmote = pe;
+    applyPose(partner, targetFor(ps.sit, pe, ps.moving, t, partnerPhase), dt);
+    partner.rose.visible = pe === 'rose';
+    partner.box.visible = pe === 'ring';
+  }
+
+  heartT -= dt;
+  if (heartT <= 0) {
     const near = frames.find((f, i) => setup.frames[i] && setup.frames[i].fav &&
-      Math.hypot(f.group.position.x - player.x, f.group.position.z - player.z) < 4.5);
-    if (near) { burst(near.group.position.clone().add(new THREE.Vector3(0, 0.5, 0)), '❤️', 2); heartTimer = 1.6; }
-    else heartTimer = 0.2;
+      Math.hypot(f.group.position.x - P.x, f.group.position.z - P.z) < 4.5);
+    if (near && particles.length < 150) { burst(near.group.position.clone().add(new THREE.Vector3(0, 0.6, 0)), '❤️', 2); heartT = 1.6; }
+    else heartT = 0.2;
   }
 
-  // Petals drifting from the ceiling
-  petalTimer -= dt;
-  if (petalTimer <= 0) {
-    petalTimer = 1.2;
+  petalT -= dt;
+  if (petalT <= 0 && particles.length < 150) {
+    petalT = 1.4;
     const s = emojiSprite('🌸', 0.4);
-    s.position.set((Math.random() - 0.5) * 18, 4.6, (Math.random() - 0.5) * 24);
+    s.position.set((Math.random() - .5) * 20, 4.8, (Math.random() - .5) * 36);
     scene.add(s);
-    parts.push({ s, vy: -0.5, vx: (Math.random() - 0.5) * 0.3, life: 6 });
+    particles.push({ s, vy: -0.45, vx: (Math.random() - .5) * 0.3, life: 7 });
   }
 
-  // Partner smooth movement
-  if (avatars.partner && partnerTarget) {
-    const a = avatars.partner, t = partnerTarget, k = Math.min(1, dt * 8);
-    a.position.x += (t.x - a.position.x) * k;
-    a.position.z += (t.z - a.position.z) * k;
-    a.position.y = t.sit ? 0.42 : 0;
-    a.rotation.y = t.ry;
-  }
-
-  // Particles
-  for (let i = parts.length - 1; i >= 0; i--) {
-    const p = parts[i];
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
     p.life -= dt;
     p.s.position.y += p.vy * dt;
     p.s.position.x += p.vx * dt;
     p.s.material.opacity = Math.max(0, Math.min(1, p.life));
-    if (p.life <= 0) { scene.remove(p.s); parts.splice(i, 1); }
+    if (p.life <= 0) { scene.remove(p.s); particles.splice(i, 1); }
+  }
+}
+
+function updateCamera() {
+  if (thirdPerson) {
+    const d = 3.4;
+    camera.position.set(P.x + Math.sin(P.yaw) * d, 2.1, P.z + Math.cos(P.yaw) * d);
+    camera.lookAt(P.x, 1.3, P.z);
+  } else {
+    camera.position.set(P.x, P.sit ? 1.2 : 1.65, P.z);
+    camera.rotation.set(P.pitch, P.yaw, 0);
   }
 }
 
 setInterval(() => {
-  if (socket && socket.connected && started) {
-    socket.emit('state', { x: player.x, z: player.z, ry: player.sit ? player.seatRy : player.yaw, sit: player.sit });
-  }
+  if (!socket || !socket.connected || !started) return;
+  const t = now();
+  socket.emit('state', {
+    x: P.x, z: P.z, ry: P.yaw + Math.PI, sit: P.sit, moving: P.moving,
+    emote: P.emote && t < P.emoteEnd ? P.emote : null
+  });
 }, 100);
 
 function loop() {
   const dt = Math.min(clock.getDelta(), 0.05);
   update(dt);
+  updateCamera();
   renderer.render(scene, camera);
   requestAnimationFrame(loop);
+}
+
+// ---------- Start ----------
+normalizeSetup();
+if (PRELOAD_DATA) {
+  // Saved museum file: skip the start screen and walk alone
+  myName = 'Me'; myGender = 'male';
+  startGame(false);
 }
 </script>
 </body>
