@@ -8,7 +8,7 @@ app.get('/', (req, res) => res.send('Museum server is running 💗'));
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: '*' }, maxHttpBufferSize: 30e6 });
 
-// Only live connections are kept in memory. Nothing is written to disk.
+// Live connections only, in memory. Nothing is written to disk.
 const rooms = {};
 
 io.on('connection', socket => {
@@ -21,33 +21,27 @@ io.on('connection', socket => {
 
     socket.join(room);
     socket.data.room = room;
-    r.players[socket.id] = {
-      name: String(name).slice(0, 30),
-      gender: gender === 'female' ? 'female' : 'male'
-    };
+    r.players[socket.id] = { name: String(name).slice(0, 20), gender: gender === 'female' ? 'female' : 'male' };
     socket.to(room).emit('partner-joined', r.players[socket.id]);
     cb && cb({ ok: true, players: r.players });
   });
 
   socket.on('state', s => {
     const room = socket.data.room;
-    if (room) socket.to(room).emit('state', { x: +s.x || 0, z: +s.z || 0, ry: +s.ry || 0, sit: !!s.sit });
+    if (!room) return;
+    socket.to(room).emit('state', {
+      x: +s.x || 0,
+      z: +s.z || 0,
+      ry: +s.ry || 0,
+      sit: !!s.sit,
+      moving: !!s.moving,
+      emote: typeof s.emote === 'string' ? s.emote.slice(0, 12) : null
+    });
   });
 
-  socket.on('emote', e => {
-    const room = socket.data.room;
-    if (room) socket.to(room).emit('emote', e);
-  });
-
-  socket.on('setup', d => {
-    const room = socket.data.room;
-    if (room) socket.to(room).emit('setup', d);
-  });
-
-  socket.on('setup-request', () => {
-    const room = socket.data.room;
-    if (room) socket.to(room).emit('setup-request');
-  });
+  socket.on('emote', e => { const room = socket.data.room; if (room) socket.to(room).emit('emote', e); });
+  socket.on('setup', d => { const room = socket.data.room; if (room) socket.to(room).emit('setup', d); });
+  socket.on('setup-request', () => { const room = socket.data.room; if (room) socket.to(room).emit('setup-request'); });
 
   socket.on('disconnect', () => {
     const room = socket.data.room;
